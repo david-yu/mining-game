@@ -1,0 +1,24 @@
+{
+  "name": "ember-hollow",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node test/smoke.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "pretest": "npm run build"
+  },
+  "description": "A third-person voxel mining and survival game",
+  "dependencies": {
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/silkscreen": "^5.3.1",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.59.1",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "type": "module",
+  "private": true
+}

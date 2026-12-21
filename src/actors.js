@@ -223,49 +223,43 @@ export function rockling(scene, index) {
   const root = group(scene),
     body = group(root)
   const legs = []
-  const skin = 0x208440,
-    dark = 0x104328,
-    moss = 0x57c743,
-    lime = 0x9aed51
+  const skin = 0xd3ffcf,
+    dark = 0x18462a,
+    moss = 0x75bf39,
+    lime = 0xb2df58
   const b = new Batch(),
-    eyes = new Batch()
+    face = new Batch()
   // The horned head rests on a stack of articulated, mossy stone plates.
-  b.box(0, 1.52, 0, 1.16, 0.905, 0.933, skin)
-    .box(0, 1.51, -0.143, 1.067, 0.79, 0.753, 0x389f3f)
-    .box(0, 1.51, 0.453, 1.023, 0.658, 0.158, 0x6dce4a)
-    .box(0, 2.011, -0.033, 0.862, 0.134, 0.806, moss)
-    .box(0.051, 2.098, -0.063, 0.372, 0.12, 0.429, lime)
-    .box(0, 1.338, 0.546, 0.432, 0.124, 0.068, 0x123d26)
-    .box(0, 0.826, 0, 0.841, 0.592, 0.663, dark)
+  b.box(0, 1.54, 0, 1.16, 0.98, 1.02, skin, 'moss', 0.76)
+    .box(0, 2.04, -0.033, 0.862, 0.134, 0.806, skin, 'moss')
+    .box(0.051, 2.12, -0.063, 0.372, 0.12, 0.429, moss)
+    .box(-0.082, 2.204, -0.046, 0.12, 0.116, 0.161, lime)
+    .box(0, 0.826, 0, 0.841, 0.592, 0.663, 0x80b39c, 'moss')
     .box(0, 0.697, 0, 0.96, 0.18, 0.798, 0x258048)
-    .box(0, 0.935, 0, 1.035, 0.216, 0.837, 0x32ac46)
+    .box(0, 0.935, 0, 1.035, 0.216, 0.837, 0x99e4b8, 'moss')
     .box(0, 1.008, 0.429, 0.32, 0.177, 0.071, 0x73d647)
+  // Paint the expression directly on the front plane, flush with the moss.
+  const mark = (x, y, w, h) => face.face([x, y, 0.512], [w, h, 0], 4, 0x000000)
+  mark(0, 1.323, 0.46, 0.104)
   for (const s of [-1, 1]) {
     const leg = group(root, s * 0.306, 0.61, 0)
     new Batch()
-      .box(0, -0.192, 0, 0.34, 0.496, 0.413, dark)
-      .box(s * 0.03, -0.38, 0.042, 0.37, 0.207, 0.451, 0x339f46)
+      .box(0, -0.192, 0, 0.34, 0.496, 0.413, 0x8eba92, 'moss')
+      .box(s * 0.03, -0.38, 0.042, 0.37, 0.207, 0.451, skin, 'moss')
       .box(s * 0.03, -0.506, 0.098, 0.417, 0.208, 0.533, 0x1a6136)
       .mesh(leg)
     legs.push(leg)
-    b.box(s * 0.623, 0.964, -0.016, 0.296, 0.66, 0.49, 0x208046)
-      .box(s * 0.651, 1.246, 0.033, 0.357, 0.304, 0.505, moss)
+    b.box(s * 0.623, 0.964, -0.016, 0.296, 0.66, 0.49, 0x9ccd9d, 'moss')
+      .box(s * 0.651, 1.246, 0.033, 0.357, 0.304, 0.505, skin, 'moss')
       .box(s * 0.662, 0.659, 0.097, 0.361, 0.289, 0.53, dark)
-      .box(s * 0.47, 1.86, 0.406, 0.228, 0.306, 0.282, moss)
-      .box(s * 0.34, 1.932, 0.5, 0.271, 0.156, 0.126, lime)
-      .box(s * 0.11, 1.842, 0.506, 0.219, 0.131, 0.126, 0x399c39)
-      .box(s * 0.204, 1.754, 0.544, 0.197, 0.107, 0.073, 0x206c31)
       .box(s * 0.424, 2.075, 0.098, 0.238, 0.228, 0.269, dark)
       .box(s * 0.537, 2.189, 0.087, 0.229, 0.228, 0.24, 0xffad46)
       .box(s * 0.609, 2.312, 0.066, 0.14, 0.18, 0.163, 0xffdf83)
-      .box(s * 0.306, 1.274, 0.529, 0.147, 0.177, 0.126, 0xfff1cc)
-      .box(s * 0.215, 1.192, 0.446, 0.272, 0.122, 0.132, 0x298339)
-    eyes
-      .box(s * 0.279, 1.55, 0.564, 0.295, 0.18, 0.075, 0x000000)
-      .box(s * 0.359, 1.652, 0.564, 0.136, 0.095, 0.075, 0x000000)
+    mark(s * 0.271, 1.613, 0.297, 0.207)
+    mark(s * 0.344, 1.756, 0.151, 0.079)
   }
   b.mesh(body)
-  eyes.mesh(body, lightMat, false)
+  face.mesh(body, lightMat, false)
   const shade = shadow(root, 0, 0.003, 0, 2.07, 1.39, 0.64)
   function update(t, moving, attack) {
     const p = t * 4.75 + index * 4,

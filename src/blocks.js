@@ -119,6 +119,10 @@ tile('blade', (p) => {
     p(i * 2 + 1, y - 2, 1, 2, '#c6e05b')
   }
 })
+tile('moss', (p) => {
+  dapple(p, '#86b843', ['#73aa36', '#639637', '#9ac54e', '#7bb53d'], 68, 3, 3)
+  dapple(p, null, ['#b9d962', '#609135', '#a1cc4f', '#547f32'], 52, 1, 2)
+})
 const map = new T.CanvasTexture(atlas)
 map.colorSpace = T.SRGBColorSpace
 map.magFilter = T.NearestFilter

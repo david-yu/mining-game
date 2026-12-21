@@ -1,5 +1,5 @@
 import './style.css'
-import { portrait, heart, foe, pick, stick, mouse, orb, shield, sword } from './icons.js'
+import { portrait, heart, foe, pick, stick, mouse, orb, shield, sword, ingot } from './icons.js'
 
 export const el = (id) => document.getElementById(id)
 el('hud').innerHTML = `
@@ -11,6 +11,19 @@ el('hud').innerHTML = `
     </div>
   </div>
   <button class="panel left" id="orbs" title="Travel to the next diamond orb" aria-label="Find diamond orbs for the shield">${orb}${shield}<span id="orbCount"></span></button>
+  <button class="panel" id="build" title="Build with iron (B)"><span>${ingot}<b id="ironCount">0</b></span>Build <kbd>B</kbd></button>
+  <button class="panel" id="climb" hidden><span id="climbText">Climb</span><kbd>C</kbd></button>
+  <div id="buildBar" hidden>
+    <div id="instructions"></div>
+    <div class="palette">
+      <button class="panel" id="iron">Mine iron <kbd>I</kbd></button>
+      <button class="panel" data-piece="block">Block <span>${ingot}1</span></button>
+      <button class="panel" data-piece="tower">Tower <span>${ingot}10</span></button>
+      <button class="panel" data-piece="remove">Remove</button>
+      <button class="panel" id="place">Place</button>
+      <button class="panel" id="done">Done</button>
+    </div>
+  </div>
   <button id="return" class="panel" hidden><span id="area"></span> · Exit ↗</button>
   <div class="top right actions">
     <div class="panel" id="dragon" hidden><span>Cinderwing</span><div id="bossHealth" role="meter" aria-label="Dragon health" aria-valuemin="0" aria-valuemax="16"><div></div></div></div>
@@ -40,6 +53,7 @@ el('hud').innerHTML = `
       <div id="controls"></div>
       <div class="options">
         <button id="resume">Resume</button>
+        <button id="music" title="Toggle music (M)">Music on</button>
         <button id="sound">Sound on</button>
         <button id="retry">Restart</button>
       </div>
@@ -48,6 +62,7 @@ el('hud').innerHTML = `
 
 export function meters(state) {
   const { health, energy, ammo, wave, kills, total } = state
+  el('ironCount').textContent = state.iron
   el('orbCount').textContent = state.shield
     ? state.cooldown
       ? Math.ceil(state.cooldown) + 's'
@@ -109,7 +124,7 @@ indicators.innerHTML =
 el('hud').append(indicators)
 const [left, right, refill] = indicators.children
 export function directions(game) {
-  if (game.mode !== 'playing') {
+  if (game.mode !== 'playing' || game.build.active) {
     indicators.hidden = true
     return
   }
@@ -125,7 +140,7 @@ export function directions(game) {
   for (const e of game.foes) {
     if (!e.alive || e.delay > 0) continue
     const p = e.root.position,
-      q = project(p, 0.86)
+      q = project(p, e.giant ? 2.1 : 1.45)
     const distance = p.distanceTo(pos)
     const behind = (p.x - pos.x) * Math.sin(yaw) + (p.z - pos.z) * Math.cos(yaw) > 0
     if (!behind && q.z < 1 && q.z > -1 && Math.abs(q.x) < 0.96 && Math.abs(q.y) < 0.94) continue

@@ -4,9 +4,11 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const licenses = ['three', '@fontsource/pixelify-sans', '@fontsource/silkscreen']
   .map((pkg) => readFileSync('node_modules/' + pkg + '/LICENSE', 'utf8'))
+  .concat(readFileSync('node_modules/midi-file/LICENSE.md', 'utf8'))
   .join('\n')
 
 export default defineConfig({
+  assetsInclude: ['**/*.mid'],
   plugins: [
     viteSingleFile(),
     {

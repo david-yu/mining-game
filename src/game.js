@@ -1,9 +1,11 @@
+import { Builder } from './build.js'
+import { ironVeins } from './iron.js'
 import { navigation } from './navigation.js'
 import { diamondVein, makeOrbs, ice } from './diamonds.js'
 import { createDragon, dragonHP } from './dragon.js'
 import { caveSpawns, treasure } from './tunnel.js'
 import { vec, clamp, hypot, cos, sin, min, max, abs, PI } from './blocks.js'
-import { ground } from './world.js'
+import { ground, solids } from './world.js'
 import { rockling, miner, makeVeins, dynamite } from './actors.js'
 import { chaseCamera, clearSight, flatDistance, floorAt, routes, walk } from './motion.js'
 import { effects } from './effects.js'
@@ -30,7 +32,7 @@ const spawns = [
 ]
 const limit = 12
 const ruby = [0xff2935, 0xff8a44, 0xff3122, 0xffcca1]
-const amethyst = [0x6323b5, 0x9f5fff, 0xf7b839, 0x452567]
+const mossChips = [0x198044, 0x69d63d, 0xffc768, 0x17512d]
 const approach = (a, b, k) => a + Math.atan2(sin(b - a), cos(b - a)) * min(1, k)
 
 export class Game {
@@ -40,6 +42,7 @@ export class Game {
     this.hero = miner(scene)
     this.pos = this.hero.root.position
     this.ores = makeVeins(scene)
+    this.iron = ironVeins(scene)
     this.foes = Array.from({ length: 9 }, (_, i) => rockling(scene, i))
     this.diamond = diamondVein(scene)
     this.ores.push(this.diamond)
@@ -47,10 +50,12 @@ export class Game {
     this.chest = treasure(scene)
     this.dragon = createDragon(scene)
     this.foes.forEach((e) => (e.kind = 'enemy'))
-    for (const item of [...this.ores, ...this.orbs, ...this.foes, this.chest, this.dragon])
+    for (const item of [...this.ores, ...this.iron, ...this.orbs, ...this.foes, this.chest, this.dragon])
       item.root.userData.subject = item
     this.path = navigation(scene)
     this.nav = routes()
+    this.build = new Builder(this, scene)
+    this.deposits = [...this.ores, ...this.iron]
     this.fx = effects(scene)
     this.bombs = Array.from({ length: 6 }, () => dynamite(scene))
     this.input = { x: 0, z: 0, turn: 0, tilt: 0, sprint: false }
@@ -66,6 +71,7 @@ export class Game {
       kills: 0,
       total: 5,
       ore: 0,
+      iron: 0,
       sword: false,
       diamond: false,
       orbs: 0,
@@ -76,6 +82,7 @@ export class Game {
       treasure: false,
     }
     this.path.cancel()
+    this.build.clear()
     this.dragon.hide()
     this.swingTime = 0
     this.chest.update(0, false)
@@ -87,7 +94,7 @@ export class Game {
     this.hero.root.rotation.y = -0.24
     this.hero.root.visible = true
     this.fx.clear()
-    for (const o of this.ores) {
+    for (const o of this.deposits) {
       o.charges = o.diamond ? 1 : 3
       o.timer = 0
       o.active.scale.y = 1
@@ -118,7 +125,12 @@ export class Game {
     const state = this.state
     state.kills = 0
     state.total = 3 + 2 * state.wave
-    const pool = this.pos.z < -14 ? caveSpawns : spawns
+    const pool = (this.pos.z < -14 ? caveSpawns : spawns).filter(([x, z]) => this.build.spawnOpen(x, z))
+    if (pool.length < state.total) {
+      for (let z = this.pos.z < -14 ? -39 : -8; z < 12 && pool.length < state.total; z += 2)
+        for (let x = -6; x <= 10; x += 2)
+          if (!floorAt(x, z, 0.52, true) && hypot(x - this.pos.x, z - this.pos.z) > 4) pool.push([x, z])
+    }
     let points = pool.slice()
     if (state.wave > 1) {
       points = points.filter(([x, z]) => hypot(x - this.pos.x, z - this.pos.z) > 5.8)
@@ -131,7 +143,7 @@ export class Game {
     this.foes.forEach((e, i) => {
       e.alive = e.root.visible = i < state.total
       if (!e.alive) return
-      const [x, z] = points[i]
+      const [x, z] = points[i % points.length]
       const p = e.root.position
       p.set(x, ground(x, z), z)
       e.giant = state.wave === 3 && i === 0
@@ -146,7 +158,7 @@ export class Game {
     meters(state)
   }
   jump() {
-    if (!this.canPlay || this.jumping) return
+    if (!this.canPlay || this.jumping || this.build.climbing) return
     this.start()
     this.vert = 7.62
     this.jumping = true
@@ -172,7 +184,7 @@ export class Game {
       )
         continue
       const q = pos.clone()
-      q.y += isOre ? 0.91 : item.giant ? 1.2 : 0.83
+      q.y += isOre ? 0.91 : item.giant ? 2.12 : 1.45
       q.project(this.camera)
       const onScreen = q.z < 1 && q.z > -1 && abs(q.x) < 1.07 && abs(q.y) < 1.12
       const screenDist = hypot((q.x - (pointer?.x || 0)) * this.camera.aspect, q.y - (pointer?.y || 0))
@@ -196,7 +208,11 @@ export class Game {
   }
   // Selecting the forge before finding a diamond guides the player to the vein.
   travel(item) {
-    if (!this.canPlay || !item) return
+    if (!this.canPlay || !item || this.build.climbing) return
+    if (item.kind === 'tower') {
+      this.build.climb(item)
+      return
+    }
     this.start()
     const d = item.root ? flatDistance(this.pos, item.root.position) : Infinity
     if (
@@ -215,6 +231,17 @@ export class Game {
     this.travel(item)
     return item
   }
+  mineIron() {
+    if (!this.canPlay || this.build.climbing) return
+    this.build.close()
+    const nearest = this.iron
+      .filter((item) => item.charges)
+      .sort(
+        (a, b) => flatDistance(this.pos, a.root.position) - flatDistance(this.pos, b.root.position),
+      )[0]
+    if (nearest) this.travel(nearest)
+    else notify('Iron deposits are recharging')
+  }
   findOrb() {
     if (this.state.shield) {
       notify('Diamond shield · blocks every 6s')
@@ -231,7 +258,7 @@ export class Game {
     }
   }
   blade(target) {
-    if (!this.canPlay || this.swingTime > 0 || this.shot || this.strike) return
+    if (!this.canPlay || this.build.climbing || this.swingTime > 0 || this.shot || this.strike) return
     const s = this.state
     if (!s.sword) {
       if (!s.diamond) {
@@ -277,7 +304,7 @@ export class Game {
   }
   hitRockling(e, damage) {
     e.hp -= damage
-    this.fx.burst(e.root.position.clone().add(vec(0, 0.64, 0)), amethyst, 28, 3.8, 0.233, 11, 0.7)
+    this.fx.burst(e.root.position.clone().add(vec(0, 0.64, 0)), mossChips, 28, 3.8, 0.233, 11, 0.7)
     if (e.hp > 0) {
       e.stun = 0.74
       e.windup = 0
@@ -297,6 +324,8 @@ export class Game {
   }
   startBoss() {
     this.mode = 'playing'
+    if (this.build.climbing) this.build.climbing.tower.hatch.scale.x = 1
+    this.build.climbing = null
     const s = this.state
     Object.assign(s, { health: 5, energy: 1, boss: true, dragonHP, ammo: max(4, s.ammo), cooldown: 0 })
     for (const e of this.foes) e.alive = e.root.visible = false
@@ -396,12 +425,14 @@ export class Game {
     }
   }
   mine(item) {
-    if (!this.canPlay || this.mineTime > 0 || this.shot) return
+    if (!this.canPlay || this.build.climbing || this.mineTime > 0 || this.shot) return
     const selected =
       item?.kind === 'ore'
         ? item
-        : this.select([this.diamond], null, true) || this.select(this.ores, null, true)
-    if (!selected?.diamond && this.state.ammo === limit) {
+        : this.select([this.diamond], null, true) ||
+          this.select(this.ores, null, true) ||
+          this.select(this.iron, null, true)
+    if (!selected?.iron && !selected?.diamond && this.state.ammo === limit) {
       notify('Dynamite full')
       this.mineTime = 0.45
       return
@@ -437,6 +468,25 @@ export class Game {
     o.active.scale.y = 0.66 + (0.34 * o.charges) / 3
     o.active.visible = o.charges > 0
     o.timer = 8.5
+    if (o.iron) {
+      this.state.iron += 5
+      this.fx.burst(
+        o.root.position.clone().add(vec(0, 1, 0)),
+        [0xffe3bf, 0x91a8cb, 0xfffaff],
+        30,
+        2.49,
+        0.122,
+      )
+      this.fx.absorb(o.root.position, this.pos)
+      meters(this.state)
+      flash('build')
+      sound('pick')
+      notify(
+        this.state.iron >= 10 ? '+5 iron · Tower available!' : '+5 iron · Mine 5 more for a tower',
+        1350,
+      )
+      return
+    }
     this.state.ammo++
     this.state.ore++
     meters(this.state)
@@ -447,7 +497,8 @@ export class Game {
     notify('+1 dynamite', 875)
   }
   throw(pointer) {
-    if (!this.canPlay || this.throwTime > 0 || this.strike || this.breakTime > 0) return
+    if (!this.canPlay || this.build.climbing || this.throwTime > 0 || this.strike || this.breakTime > 0)
+      return
     this.start()
     if (!this.state.ammo) {
       notify('Mine red crystals for dynamite')
@@ -528,6 +579,10 @@ export class Game {
     }
   }
   move(dt) {
+    if (this.build.climbing) {
+      this.build.climbStep(dt)
+      return
+    }
     const { x, z, turn, tilt, sprint } = this.input
     this.look(turn * dt * 2.19, tilt * dt * 1.59)
     if (x || z) this.path.cancel()
@@ -557,7 +612,22 @@ export class Game {
     this.knock.multiplyScalar(Math.exp(-11 * dt))
     this.vert -= 20 * dt
     this.pos.y += this.vert * dt
-    const base = floorAt(this.pos.x, this.pos.z, 0.29)
+    // Keep jumps below an overhead floor without snapping onto its roof.
+    for (const b of solids) {
+      if (!b.block && !b.roof) continue
+      const ceiling = (b.roof ? b.top - 0.37 : b.base) - 2.28
+      if (
+        this.vert > 0 &&
+        this.pos.y > ceiling &&
+        this.pos.y - this.vert * dt <= ceiling &&
+        abs(this.pos.x - b.x) < b.w + 0.27 &&
+        abs(this.pos.z - b.z) < b.d + 0.27
+      ) {
+        this.pos.y = ceiling
+        this.vert = 0
+      }
+    }
+    const base = floorAt(this.pos.x, this.pos.z, 0.29, false, this.pos.y)
     this.jumping = this.pos.y > base
     if (!this.jumping) {
       this.pos.y = base
@@ -570,7 +640,7 @@ export class Game {
     }
   }
   damage(enemy) {
-    if (this.hurt > 0) return
+    if (this.hurt > 0 || (enemy !== this.dragon && this.build.protected(this.pos))) return
     if (this.state.shield && !this.state.cooldown) {
       this.hurt = 1.1
       this.state.cooldown = 6
@@ -637,15 +707,16 @@ export class Game {
           const step = e.speed * dt
           const lastX = pos.x,
             lastZ = pos.z
-          walk(pos, dir.x * step, dir.z * step, 1.53, 0.18)
-          const floor = floorAt(pos.x, pos.z, 0.18)
+          walk(pos, dir.x * step, dir.z * step, 1.53, 0.18, true)
+          const floor = floorAt(pos.x, pos.z, 0.18, true, pos.y)
           pos.y += (floor - pos.y) * min(1, dt * 14)
           if (hypot(pos.x - lastX, pos.z - lastZ) < step * 0.18) e.noMotion += dt
           else e.noMotion = 0
-          if (e.noMotion > 1.85) {
+          if (e.noMotion > 1.85 && !this.build.towerAt(this.pos)) {
             // Rejoin from an open tile if a prop or another rockling blocks the path.
             const next = (this.pos.z < -14 ? caveSpawns : spawns).find(
               ([x, z]) =>
+                this.build.spawnOpen(x, z) &&
                 hypot(x - this.pos.x, z - this.pos.z) > 6 &&
                 hypot(x - pos.x, z - pos.z) > 3 &&
                 !this.foes.some(
@@ -655,7 +726,7 @@ export class Game {
             if (next) {
               const [x, z] = next
               pos.set(x, ground(x, z), z)
-              this.fx.burst(pos, amethyst, 14, 1.73, 0.09)
+              this.fx.burst(pos, mossChips, 14, 1.73, 0.09)
             }
             e.noMotion = 0
           }
@@ -666,6 +737,10 @@ export class Game {
   }
   tick(dt) {
     if (!this.canPlay) return
+    if (this.build.active) {
+      this.build.camera()
+      return
+    }
     this.time += dt
     this.shake = max(0, this.shake - 1.02 * dt)
     this.hurt = max(0, this.hurt - dt)
@@ -689,7 +764,7 @@ export class Game {
     } else {
       for (const e of this.foes) if (e.alive) e.update(this.time, 0, 0)
     }
-    for (const o of this.ores) {
+    for (const o of this.deposits) {
       o.update(this.time)
       if (o.timer > 0) {
         o.timer -= dt
@@ -700,6 +775,7 @@ export class Game {
         }
       }
     }
+    this.build.prompt()
     this.fx.tick(dt)
     const zoom = this.focus(this.pos, this.yaw, this.pitch, this.shake, dt)
     this.hero.root.visible = zoom > (this.pos.z < -10 ? 0.57 : 0.42)
@@ -716,6 +792,7 @@ export class Game {
       this.state,
       sin((PI * this.swingTime) / 0.44),
       max(0, 1 - (6 - this.state.cooldown) * 2.5),
+      !!this.build.climbing,
     )
   }
   end(outcome) {

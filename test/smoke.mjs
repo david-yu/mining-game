@@ -83,6 +83,58 @@ try {
     game.blade(enemy)
     const slashKill = !enemy.alive
     game.reset()
+    const build = game.build
+    game.mineIron()
+    advance(55)
+    build.open()
+    build.choose('tower')
+    build.place()
+    const needsIron = game.state.iron === 5 && build.pieces.length === 0
+    game.mineIron()
+    advance(55)
+    build.open()
+    const canBuild = build.mode === 'tower' && !build.preview?.error && game.state.iron === 10
+    build.place()
+    const tower = build.pieces[0]
+    const paid = game.state.iron === 0 && tower?.kind === 'tower'
+    build.climb()
+    advance(260)
+    const onRoof = game.pos.y === 4 && build.towerAt(game.pos) === tower
+    game.travel(tower)
+    advance(150)
+    const inside = game.pos.y === 0 && !!build.protected(game.pos)
+    const hp = game.state.health
+    let entered = false
+    for (const wave of [1, 2, 3]) {
+      game.state.wave = wave
+      game.spawnWave()
+      // Put one rockling directly in front of the open doorway.
+      game.foes[0].root.position.copy(tower.root.position)
+      game.foes[0].root.position.z += 2.7
+      for (let tick = 0; tick < 900; tick++) {
+        advance(1)
+        entered ||= game.foes.some((e) => e.alive && !!build.towerAt(e.root.position))
+      }
+      game.damage(game.foes[0])
+    }
+    const safe = !entered && game.state.health === hp && game.mode === 'playing'
+    game.reset()
+    const cleared = build.pieces.length === 0 && game.state.iron === 0
+    game.mineIron()
+    advance(55)
+    build.open()
+    const base = build.preview.pos
+    build.place()
+    const above = base.clone()
+    above.y++
+    build.show(above)
+    build.place()
+    const stacked = build.pieces.length === 2 && game.state.iron === 3
+    build.choose('remove')
+    for (const piece of build.pieces.slice().reverse()) build.remove(piece)
+    const refunded = game.state.iron === 5 && build.pieces.length === 0
+    const construction = { needsIron, canBuild, paid, onRoof, inside, safe, cleared, stacked, refunded }
+    game.reset()
     const record = []
     const step = (n) => {
       advance(n)
@@ -104,6 +156,7 @@ try {
       step(72)
     }
     return {
+      construction,
       mined,
       forged,
       shield,
@@ -122,6 +175,8 @@ try {
     }
   })
   console.log('Session', result.before, result.defeated, result.mode)
+  for (const [key, value] of Object.entries(result.construction))
+    assert(value, key + JSON.stringify(result.construction))
   for (const key of ['mined', 'forged', 'shield', 'blocked', 'treasure', 'exited', 'slashKill'])
     assert(result[key], key + JSON.stringify(result.travelLog))
   assert(result.record.some((row) => row[1] === 3 && row[2] === 9 && row[5] > 0))
@@ -140,12 +195,20 @@ try {
       isMobile: mobile,
     })
     view.on('pageerror', (e) => errors.push(e.message))
+    await view.addInitScript(() => {
+      const start = AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.loop && this.buffer?.duration > 50) window.theme = this
+        return start.apply(this, args)
+      }
+    })
     await view.goto(packaged)
     await view.waitForSelector('#mine')
     assert.equal(await view.textContent('#count'), '2')
     if (mobile) await view.tap('#mine')
     else await view.mouse.click(186, 462)
     await view.waitForFunction(() => document.querySelector('#count').textContent === '3')
+    await view.waitForFunction(() => window.theme?.playbackRate.value === 1)
     if (mobile) await view.tap('#throw')
     else await view.mouse.click(760, 429, { button: 'right' })
     await view.waitForFunction(() => document.querySelector('#score').textContent !== '0/5')
@@ -153,9 +216,14 @@ try {
     if (mobile) await view.tap('#pause')
     else await view.keyboard.press('Escape')
     await view.waitForSelector('#overlay')
+    await view.waitForFunction(() => window.theme.playbackRate.value === 0)
+    await view.click('#music')
+    assert.equal(await view.textContent('#music'), 'Music off')
     await view.click('#sound')
     assert.equal(await view.textContent('#sound'), 'Sound off')
     await view.click('#retry')
+    await view.keyboard.press('KeyM')
+    await view.waitForFunction(() => window.theme.playbackRate.value === 1)
     assert.equal(await view.textContent('#score'), '0/5')
     assert.equal(await view.getAttribute('#health', 'aria-valuenow'), '5')
     if (mobile) assert(await view.isVisible('#move'))
@@ -178,6 +246,32 @@ try {
       await view.keyboard.press('Space')
       assert(await view.locator('#blade.flash').count())
     }
+    if (mobile) await view.tap('#pause')
+    else await view.keyboard.press('Escape')
+    await view.click('#retry')
+    if (mobile) {
+      for (const count of ['5', '10']) {
+        await view.tap('#build')
+        await view.tap('#iron')
+        await view.waitForFunction((n) => document.querySelector('#ironCount').textContent === n, count)
+        await view.waitForTimeout(650)
+      }
+      await view.tap('#build')
+      await view.tap('[data-piece="tower"]')
+      await view.tap('#place')
+      await view.tap('#climb')
+    } else {
+      await view.keyboard.down('KeyI')
+      await view.waitForFunction(() => Number(document.querySelector('#ironCount').textContent) >= 10)
+      await view.keyboard.up('KeyI')
+      await view.keyboard.press('KeyB')
+      await view.keyboard.press('Enter')
+      await view.keyboard.press('KeyC')
+    }
+    await view.waitForFunction(() => document.querySelector('#climbText').textContent === 'Descend')
+    await view.click('#climb')
+    await view.waitForFunction(() => document.querySelector('#climbText').textContent === 'Climb')
+    console.log(mobile ? 'Touch' : 'Desktop', 'controls, MIDI playback and tower checks passed.')
     await view.close()
   }
   assert.equal(errors.length, 0, errors.join('\n'))

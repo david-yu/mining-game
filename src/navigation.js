@@ -61,8 +61,8 @@ function pathFinder() {
 }
 
 export function navigation(scene) {
-  const plan = pathFinder(),
-    ray = new T.Raycaster()
+  let plan = pathFinder()
+  const ray = new T.Raycaster()
   const marker = new T.Mesh(
     new T.RingGeometry(0.34, 0.415, 16),
     new T.MeshBasicMaterial({ color: 0xffe768, depthWrite: false, side: T.DoubleSide }),
@@ -76,11 +76,26 @@ export function navigation(scene) {
     refresh = 0,
     lastPoint = vec(),
     lastPos = vec()
-  function pick(point, camera, hero) {
+  function pick(point, camera, hero, building = false) {
     ray.setFromCamera(point, camera)
     const objects = []
+    // The visible glow stays clickable as the gem bobs up and down inside it.
+    let orb = null,
+      orbDistance = Infinity
+    const glow = new T.Sphere(vec(), 0.48),
+      intersection = vec()
     scene.updateMatrixWorld()
     scene.traverseVisible((o) => {
+      if (!building && o.userData.subject?.kind === 'orb') {
+        glow.center.copy(o.position).y += 0.98
+        if (ray.ray.intersectSphere(glow, intersection)) {
+          const distance = intersection.distanceTo(camera.position)
+          if (distance < orbDistance) {
+            orbDistance = distance
+            orb = o.userData.subject
+          }
+        }
+      }
       if (
         o.isMesh &&
         o !== marker &&
@@ -101,6 +116,9 @@ export function navigation(scene) {
         node = node.parent
       }
       if (node === hero) continue
+      if (orbDistance < hit.distance) return orb
+      if (building) return { subject, point: hit.point, normal: hit.face.normal }
+      if (subject?.kind === 'block') return { kind: 'floor', point: hit.point }
       if (subject) return subject
       const p = hit.point.clone()
       // Aim for the floor on the near side of a wall, trunk or crate.
@@ -109,7 +127,7 @@ export function navigation(scene) {
         return { kind: 'floor', point: vec(6, 0, -11.7) }
       return { kind: 'floor', point: p }
     }
-    return null
+    return orb
   }
   function cancel() {
     target = null
@@ -161,6 +179,7 @@ export function navigation(scene) {
     while (path.length && flatDistance(p, path[0]) < 0.145) path.shift()
     if (!path.length || (distance <= finish && abs(goal.y - p.y) < 2.2)) {
       cancel()
+      if (item.kind === 'tower' && distance <= 0.84) game.build.climb(item)
       if (item.kind === 'ore' && distance < 3.45) game.mine(item)
       if ((item.kind === 'enemy' || item.kind === 'dragon') && game.state.sword) game.blade(item)
       return null
@@ -182,6 +201,9 @@ export function navigation(scene) {
   }
   return {
     go,
+    refresh() {
+      plan = pathFinder()
+    },
     cancel,
     pick,
     steer,

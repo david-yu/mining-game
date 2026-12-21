@@ -832,3 +832,186 @@ p {
     height: auto;
   }
 }
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: 100%;
+}
+#resume {
+  grid-row: 1;
+}
+#retry {
+  grid-row: 1;
+  grid-column: 2;
+}
+#music,
+#sound {
+  font-size: 16px;
+  padding: 8px 0 10px;
+}
+.options:has(#retry[hidden]) #resume {
+  grid-column: span 2;
+}
+#build,
+#climb {
+  position: absolute;
+  top: calc(var(--gap) + 90px);
+  left: calc(var(--gap) + 117px);
+  height: 52px;
+  gap: 11px;
+  font-size: 20px;
+  transform-origin: top left;
+  filter: drop-shadow(0 3px #10112666);
+  padding: 6px 12px;
+}
+#build span,
+.palette span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #e5ecfe;
+}
+#build b {
+  font:
+    400 19px 'Silkscreen',
+    monospace;
+  letter-spacing: -0.1em;
+}
+#build .ingot,
+.palette .ingot {
+  width: 30px;
+}
+#build kbd,
+#climb kbd,
+.palette kbd {
+  font-size: 15px;
+  padding: 4px 6px;
+}
+#build.flash {
+  animation: action 0.3s;
+}
+#orbs.armed {
+  padding: 8px 10px;
+}
+#orbs.armed #orbCount {
+  font-size: 14px;
+}
+#climb {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--gap) + 86px);
+  top: auto;
+  color: var(--gold);
+}
+#climb:not([hidden]) ~ #alert {
+  bottom: calc(var(--gap) + 147px);
+}
+#buildBar {
+  position: absolute;
+  bottom: var(--gap);
+  width: 100%;
+  text-align: center;
+}
+#instructions {
+  display: inline-block;
+  font-size: 19px;
+  padding: 10px 14px;
+  background: #11142cdb;
+  margin-bottom: 15px;
+}
+.palette {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.palette button {
+  padding: 14px 16px 16px;
+  font-size: 20px;
+  gap: 10px;
+}
+.palette .chosen,
+#buildBar #place {
+  color: var(--gold);
+  box-shadow: inset 0 0 0 3px #f7b73e;
+}
+#buildBar #place {
+  color: #beffff;
+  box-shadow: inset 0 0 0 3px #59dac4;
+}
+#buildBar:has([data-piece='remove'].chosen) #place {
+  display: none;
+}
+#hud.building :is(.bottom, #alert, #climb, #orbs, #return, #move, #jump, #cross),
+.paused :is(#build, #climb, #buildBar) {
+  display: none;
+}
+@media (max-width: 1000px) {
+  #build {
+    transform: scale(0.85);
+    top: calc(var(--gap) + 76px);
+    left: calc(var(--gap) + 100px);
+  }
+}
+@media (max-width: 760px), (max-height: 550px) {
+  #build {
+    transform: scale(0.74);
+    top: 75px;
+    left: 98px;
+  }
+  #build kbd,
+  .palette kbd,
+  .touch #climb kbd {
+    display: none;
+  }
+  .palette {
+    gap: 4px;
+  }
+  .palette button {
+    font-size: 16px;
+    gap: 5px;
+    padding: 12px 10px;
+  }
+  .palette .ingot {
+    width: 20px;
+  }
+  #instructions {
+    font-size: 15px;
+  }
+  #climb {
+    height: 43px;
+    font-size: 17px;
+    bottom: 100px;
+  }
+}
+@media (max-width: 530px) {
+  #build {
+    transform: scale(0.69);
+    top: 63px;
+    left: 90px;
+  }
+  .palette {
+    margin: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 370px;
+    padding: 0 5px;
+  }
+  #return {
+    top: 105px;
+  }
+  #climb {
+    bottom: 123px;
+  }
+  #climb:not([hidden]) ~ #alert {
+    bottom: 174px;
+  }
+}
+#buildBar #place:disabled {
+  box-shadow: none;
+  color: #969caf;
+  cursor: default;
+}
+.touch :is(#build, #climb, .palette) kbd {
+  display: none;
+}

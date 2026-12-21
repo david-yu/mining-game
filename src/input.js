@@ -1,5 +1,5 @@
 import { el } from './ui.js'
-import { unlock, toggleSound } from './sound.js'
+import { unlock, toggleSound, toggleMusic } from './sound.js'
 import { clamp, hypot, max, vec } from './blocks.js'
 
 export function controls(game, canvas) {
@@ -20,6 +20,7 @@ export function controls(game, canvas) {
     el('move').firstChild.style.transform = ''
   }
   function showMenu(mode) {
+    game.build.close()
     const failed = mode === 'lost',
       won = mode === 'win',
       ended = failed || won
@@ -48,6 +49,8 @@ export function controls(game, canvas) {
           ['Forge / Slash', 'Sword button'],
           ['Mine nearby ore', 'Hold the pickaxe'],
           ['Throw at a rockling', 'Tap dynamite'],
+          ['Mine iron / Construct', 'Build menu'],
+          ['Use ladder', 'Tap tower'],
         ]
       : [
           ['Move', 'Click, arrows or WASD'],
@@ -56,12 +59,13 @@ export function controls(game, canvas) {
           [sword ? 'Swing sword' : 'Find diamond / Forge', sword ? 'Space or R' : 'R or sword button'],
           ['Mine nearby ore', 'Left click or E'],
           ['Throw dynamite', 'Right click or F'],
-          ['Pause / Resume', 'Esc or H'],
+          ['Iron / Build / Climb', 'I / B / C'],
+          ['Pause / Music', 'Esc / M'],
         ]
     el('controls').innerHTML = ended
       ? ''
       : rows.map(([action, key]) => '<div><b>' + key + '</b>' + action + '</div>').join('') +
-        '<small>Tap the sword to travel to diamond ore. Tap again to forge it. Follow the orb counter to collect five orbs for a shield. Dodge fire and slash the dragon when it lands.</small>'
+        '<small>Forge a sword with cave diamonds. Collect five orbs for a shield. Iron blocks cost 1 each. A tower costs 10 and keeps rocklings out.</small>'
     el('resume').textContent = failed && boss ? 'Retry boss' : ended ? 'Play again' : 'Resume'
     el('retry').hidden = ended && !(failed && boss)
     clear()
@@ -86,6 +90,17 @@ export function controls(game, canvas) {
     else pause()
   }
   el('pause').onclick = el('help').onclick = pause
+  const build = game.build
+  el('build').onclick = () => {
+    clear()
+    build.open()
+  }
+  el('climb').onclick = () => build.climb()
+  el('done').onclick = () => build.close()
+  el('iron').onclick = () => game.mineIron()
+  el('place').onclick = () => build.place()
+  for (const btn of document.querySelectorAll('[data-piece]'))
+    btn.onclick = () => build.choose(btn.dataset.piece)
   el('orbs').onclick = () => game.findOrb()
   el('return').onclick = () => {
     game.travel({ kind: 'exit', point: vec(5.98, 0, -6.9) })
@@ -93,6 +108,8 @@ export function controls(game, canvas) {
   el('resume').onclick = resume
   el('retry').onclick = () => game.reset()
   el('sound').onclick = () => (el('sound').textContent = toggleSound() ? 'Sound on' : 'Sound off')
+  const switchMusic = () => (el('music').textContent = toggleMusic() ? 'Music on' : 'Music off')
+  el('music').onclick = switchMusic
   document.addEventListener('contextmenu', (event) => event.preventDefault())
   document.addEventListener('pointerdown', unlock, true)
   document.addEventListener('keydown', (ev) => {
@@ -100,6 +117,10 @@ export function controls(game, canvas) {
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return
     if (
       ![
+        'KeyB',
+        'KeyI',
+        'KeyC',
+        'KeyM',
         'KeyR',
         'KeyJ',
         'KeyW',
@@ -127,6 +148,26 @@ export function controls(game, canvas) {
     ev.preventDefault()
     if (ev.repeat) return
     unlock()
+    if (key === 'KeyM') return switchMusic()
+    if (game.canPlay && key === 'KeyB') {
+      clear()
+      build.open()
+      return
+    }
+    if (game.canPlay && key === 'KeyI') {
+      keys.add(key)
+      game.mineIron()
+      return
+    }
+    if (build.active) {
+      if (key === 'Escape') build.close()
+      if (key === 'Enter') build.place()
+      return
+    }
+    if (game.canPlay && key === 'KeyC') {
+      build.climb()
+      return
+    }
     if (['Escape', 'KeyP', 'KeyH'].includes(key)) return toggle()
     if (!game.canPlay) {
       if (key === 'Enter') resume()
@@ -145,7 +186,7 @@ export function controls(game, canvas) {
   })
   canvas.addEventListener('pointerdown', (ev) => {
     if (!game.canPlay || drag) return
-    if (ev.button === 2) return game.throw(pointer(ev))
+    if (ev.button === 2) return build.active ? build.close() : game.throw(pointer(ev))
     if (ev.button !== 0) return
     canvas.setPointerCapture(ev.pointerId)
     drag = {
@@ -156,7 +197,7 @@ export function controls(game, canvas) {
       moved: false,
       pressed: false,
     }
-    if (ev.pointerType === 'mouse')
+    if (!build.active && ev.pointerType === 'mouse')
       tapTimer = setTimeout(() => {
         if (!drag || drag.moved) return
         drag.pressed = true
@@ -165,6 +206,7 @@ export function controls(game, canvas) {
       }, 180)
   })
   canvas.addEventListener('pointermove', (ev) => {
+    if (build.active && !drag && ev.pointerType === 'mouse') build.hover(pointer(ev))
     if (ev.pointerId !== drag?.id) return
     const x = ev.clientX - drag.x,
       y = ev.clientY - drag.y
@@ -173,12 +215,19 @@ export function controls(game, canvas) {
     clearTimeout(tapTimer)
     held = null
     game.look((x * 4.1) / innerHeight, (y * 2.65) / innerHeight)
+    if (build.active) {
+      game.pitch = clamp(game.pitch, 0.27, 1.18)
+      build.camera()
+    }
     drag.x = ev.clientX
     drag.y = ev.clientY
   })
   canvas.addEventListener('pointerup', (ev) => {
     if (ev.pointerId !== drag?.id) return
-    if (!drag.moved && !drag.pressed) game.click(drag.point)
+    if (!drag.moved && !drag.pressed) {
+      if (build.active) build.hover(drag.point, true)
+      else game.click(drag.point)
+    }
     held = drag = null
     clearTimeout(tapTimer)
   })
@@ -226,6 +275,7 @@ export function controls(game, canvas) {
     if (document.hidden && game.mode === 'playing') pause()
   })
   return () => {
+    if (build.active) return
     input.x = clamp(
       pad.x + (keys.has('KeyD') || keys.has('ArrowRight')) - (keys.has('KeyA') || keys.has('ArrowLeft')),
       -1,
@@ -238,6 +288,7 @@ export function controls(game, canvas) {
     )
 
     input.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight') || hypot(pad.x, pad.z) > 0.97
+    if (keys.has('KeyI') && !game.path.target && !game.mineTime) game.mineIron()
     if (!game.path.target && (held === true || keys.has('KeyE') || held?.charges))
       game.mine(held === true ? undefined : held)
     if (keys.has('Space') && game.state.sword) game.blade()

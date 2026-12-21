@@ -153,7 +153,7 @@ export function miner(scene) {
   stick.scale.setScalar(0.86)
   const shade = shadow(scene, 0, 0, 0, 1.64, 1.14, 0.69)
   const equip = equipment(arms[0], arms[1], root)
-  function update(t, pace, jump, mine, toss, look, state = {}, slash = 0, block = 0) {
+  function update(t, pace, jump, mine, toss, look, state = {}, slash = 0, block = 0, climbing = false) {
     const wave = sin(t * 11) * pace
     body.position.y = abs(wave) * 0.067
     body.rotation.z = sin(t * 5.5) * pace * 0.033
@@ -173,7 +173,21 @@ export function miner(scene) {
     arms[1].rotation.x += slash * 1.28
     arms[1].rotation.y = slash * 0.91
     arms[0].rotation.x += block * 1.08
-    equip(state.sword, state.shield, stick.visible || pickMesh.visible, slash, block, t)
+    if (climbing) {
+      arms[0].rotation.x = 1.8 - 0.54 * wave
+      arms[1].rotation.x = 1.8 + 0.54 * wave
+      limbs[0].rotation.x = 0.38 + 0.39 * wave
+      limbs[1].rotation.x = 0.38 - 0.39 * wave
+      pickMesh.visible = stick.visible = false
+    }
+    equip(
+      state.sword,
+      state.shield && !climbing,
+      climbing || stick.visible || pickMesh.visible,
+      slash,
+      block,
+      t,
+    )
     shade.position.set(
       root.position.x,
       ground(root.position.x, root.position.z) + 0.024,
@@ -209,41 +223,46 @@ export function rockling(scene, index) {
   const root = group(scene),
     body = group(root)
   const legs = []
-  const skin = 0x48287d,
-    dark = 0x271943
+  const skin = 0x208440,
+    dark = 0x104328,
+    moss = 0x57c743,
+    lime = 0x9aed51
   const b = new Batch(),
     eyes = new Batch()
-  b.box(0, 0.74, 0, 1.16, 0.905, 0.933, skin)
-    .box(0, 0.73, -0.143, 1.067, 0.79, 0.753, 0x6639af)
-    .box(0, 0.73, 0.453, 1.023, 0.658, 0.158, 0x2c1849)
-    .box(0, 1.231, -0.033, 0.862, 0.134, 0.806, 0x8351d7)
-    .box(0.051, 1.318, -0.063, 0.372, 0.12, 0.429, 0x9e6bf5)
-    .box(0, 0.56, 0.546, 0.411, 0.125, 0.068, 0x170e26)
+  // The horned head rests on a stack of articulated, mossy stone plates.
+  b.box(0, 1.52, 0, 1.16, 0.905, 0.933, skin)
+    .box(0, 1.51, -0.143, 1.067, 0.79, 0.753, 0x389f3f)
+    .box(0, 1.51, 0.453, 1.023, 0.658, 0.158, 0x6dce4a)
+    .box(0, 2.011, -0.033, 0.862, 0.134, 0.806, moss)
+    .box(0.051, 2.098, -0.063, 0.372, 0.12, 0.429, lime)
+    .box(0, 1.338, 0.546, 0.432, 0.124, 0.068, 0x123d26)
+    .box(0, 0.826, 0, 0.841, 0.592, 0.663, dark)
+    .box(0, 0.697, 0, 0.96, 0.18, 0.798, 0x258048)
+    .box(0, 0.935, 0, 1.035, 0.216, 0.837, 0x32ac46)
+    .box(0, 1.008, 0.429, 0.32, 0.177, 0.071, 0x73d647)
   for (const s of [-1, 1]) {
-    const leg = group(root, s * 0.352, 0.299, 0)
+    const leg = group(root, s * 0.306, 0.61, 0)
     new Batch()
-      .box(0, -0.109, 0, 0.304, 0.337, 0.37, dark)
-      .box(s * 0.03, -0.189, 0.058, 0.371, 0.183, 0.444, 0x543293)
-      .box(s * 0.03, -0.249, 0.098, 0.381, 0.116, 0.415, 0x38205f)
+      .box(0, -0.192, 0, 0.34, 0.496, 0.413, dark)
+      .box(s * 0.03, -0.38, 0.042, 0.37, 0.207, 0.451, 0x339f46)
+      .box(s * 0.03, -0.506, 0.098, 0.417, 0.208, 0.533, 0x1a6136)
       .mesh(leg)
     legs.push(leg)
-    b.box(s * 0.6, 0.526, -0.016, 0.28, 0.46, 0.49, 0x5b32ab)
-      .box(s * 0.622, 0.664, 0.033, 0.281, 0.229, 0.44, 0x794adb)
-      .box(s * 0.624, 0.346, 0.076, 0.302, 0.181, 0.479, dark)
-      .box(s * 0.47, 1.08, 0.406, 0.228, 0.306, 0.282, 0x8148c6)
-      .box(s * 0.34, 1.152, 0.5, 0.271, 0.156, 0.126, 0x9958ee)
-      .box(s * 0.11, 1.062, 0.506, 0.219, 0.131, 0.126, 0x6931b5)
-      .box(s * 0.204, 0.974, 0.544, 0.197, 0.107, 0.073, 0x4e2384)
-      .box(s * 0.424, 1.295, 0.098, 0.238, 0.228, 0.269, dark)
-      .box(s * 0.537, 1.409, 0.087, 0.229, 0.228, 0.24, 0xffad46)
-      .box(s * 0.609, 1.532, 0.066, 0.14, 0.18, 0.163, 0xffdf83)
-      .box(s * 0.306, 0.494, 0.529, 0.147, 0.177, 0.126, 0xeee0c8)
-      .box(s * 0.215, 0.412, 0.446, 0.272, 0.122, 0.132, 0x45217a)
+    b.box(s * 0.623, 0.964, -0.016, 0.296, 0.66, 0.49, 0x208046)
+      .box(s * 0.651, 1.246, 0.033, 0.357, 0.304, 0.505, moss)
+      .box(s * 0.662, 0.659, 0.097, 0.361, 0.289, 0.53, dark)
+      .box(s * 0.47, 1.86, 0.406, 0.228, 0.306, 0.282, moss)
+      .box(s * 0.34, 1.932, 0.5, 0.271, 0.156, 0.126, lime)
+      .box(s * 0.11, 1.842, 0.506, 0.219, 0.131, 0.126, 0x399c39)
+      .box(s * 0.204, 1.754, 0.544, 0.197, 0.107, 0.073, 0x206c31)
+      .box(s * 0.424, 2.075, 0.098, 0.238, 0.228, 0.269, dark)
+      .box(s * 0.537, 2.189, 0.087, 0.229, 0.228, 0.24, 0xffad46)
+      .box(s * 0.609, 2.312, 0.066, 0.14, 0.18, 0.163, 0xffdf83)
+      .box(s * 0.306, 1.274, 0.529, 0.147, 0.177, 0.126, 0xfff1cc)
+      .box(s * 0.215, 1.192, 0.446, 0.272, 0.122, 0.132, 0x298339)
     eyes
-      .box(s * 0.284, 0.791, 0.548, 0.251, 0.121, 0.042, 0xff871b)
-      .box(s * 0.314, 0.826, 0.575, 0.171, 0.113, 0.033, 0xffec62)
-      .box(s * 0.4, 0.891, 0.557, 0.106, 0.116, 0.052, 0xffd42d)
-    glow(body, s * 0.305, 0.831, 0.626, 0.57, 0xff581c, 0.43)
+      .box(s * 0.279, 1.55, 0.564, 0.295, 0.18, 0.075, 0x000000)
+      .box(s * 0.359, 1.652, 0.564, 0.136, 0.095, 0.075, 0x000000)
   }
   b.mesh(body)
   eyes.mesh(body, lightMat, false)
@@ -253,8 +272,8 @@ export function rockling(scene, index) {
       step = sin(p * 2.5)
     body.position.y = 0.025 * sin(p) + moving * 0.084 * abs(step)
     body.rotation.z = 0.038 * sin(p) + moving * 0.09 * step
-    body.rotation.x = attack * 0.39
-    body.scale.y = 1 + 0.039 * cos(p) - 0.124 * attack
+    body.rotation.x = attack * 0.245
+    body.scale.y = 1 + 0.025 * cos(p) - 0.084 * attack
     legs[0].rotation.x = step * moving * 0.76
     legs[1].rotation.x = -legs[0].rotation.x
     shade.position.y = ground(root.position.x, root.position.z) - root.position.y + 0.02

@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/pixelify-sans": "^5.3.1",
     "@fontsource/silkscreen": "^5.3.1",
+    "midi-file": "^1.2.4",
     "three": "^0.180.0"
   },
   "devDependencies": {

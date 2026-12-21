@@ -1,13 +1,57 @@
-let ctx, master
+import themeUrl from './crystal-rush.mid?inline'
+import { renderTheme } from './music.js'
+
+let ctx, master, music, volume
+let musicOn = true,
+  paused = false,
+  loading = false
+async function prepareMusic() {
+  loading = true
+  try {
+    const response = await fetch(themeUrl)
+    const { rate, left, right } = renderTheme(new Uint8Array(await response.arrayBuffer()))
+    const buffer = ctx.createBuffer(2, left.length, rate)
+    buffer.copyToChannel(left, 0)
+    buffer.copyToChannel(right, 1)
+    music = ctx.createBufferSource()
+    music.buffer = buffer
+    music.loop = true
+    volume = ctx.createGain()
+    music.connect(volume).connect(ctx.destination)
+    volume.gain.value = 0
+    updateMusic()
+    music.start()
+  } catch (error) {
+    console.warn('Music unavailable', error)
+  }
+}
+function updateMusic() {
+  if (!music) return
+  const playing = musicOn && !paused
+  volume.gain.setTargetAtTime(playing ? 0.21 : 0, ctx.currentTime, 0.016)
+  music.playbackRate.setValueAtTime(playing ? 1 : 0, ctx.currentTime)
+}
+export function pauseMusic(value) {
+  if (paused === value) return
+  paused = value
+  updateMusic()
+}
+export function toggleMusic() {
+  musicOn = !musicOn
+  if (musicOn) unlock()
+  updateMusic()
+  return musicOn
+}
 let enabled = true
 export function unlock() {
-  if (!enabled || !window.AudioContext) return
+  if ((!enabled && !musicOn) || !window.AudioContext) return
   if (!ctx) {
     ctx = new AudioContext()
     master = ctx.createGain()
-    master.gain.value = 0.26
+    master.gain.value = enabled ? 0.26 : 0
     master.connect(ctx.destination)
   }
+  if (musicOn && !loading) prepareMusic()
   if (ctx.state === 'suspended') ctx.resume().catch(() => {})
 }
 export function toggleSound() {

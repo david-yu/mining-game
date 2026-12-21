@@ -20,13 +20,13 @@ import { sound } from './sound.js'
 import { notify } from './ui.js'
 
 export const dragonHP = 16
-const red = 0xb32330,
-  scarlet = 0xe64227,
-  rust = 0x8e182e,
-  maroon = 0x561833,
-  fire = 0xff8815,
-  gold = 0xffcf54
-const flames = [gold, 0xff4f16, 0xff941b, 0xffee9c]
+const scales = 0x13151e,
+  ridge = 0x242733,
+  plates = 0x333443,
+  obsidian = 0x080912,
+  spine = 0x50516a,
+  horn = 0xdfad5a
+const flames = [0xffcf54, 0xff4f16, 0xff941b, 0xffee9c]
 function model(parent) {
   const chest = group(parent),
     neck = group(chest, 0, 0.36, 1.49),
@@ -34,9 +34,9 @@ function model(parent) {
   const b = new Batch(),
     head = new Batch(),
     bright = new Batch()
-  b.box(0, 0, 0, 2.42, 1.96, 3.26, red)
-    .box(0, 0.58, 0, 1.93, 1.35, 3.63, scarlet)
-    .box(0, 0.22, 1.35, 1.86, 1.92, 1.34, red)
+  b.box(0, 0, 0, 2.42, 1.96, 3.26, scales)
+    .box(0, 0.58, 0, 1.93, 1.35, 3.63, ridge)
+    .box(0, 0.22, 1.35, 1.86, 1.92, 1.34, scales)
   for (let j = 0; j < 5; j++) {
     b.box(
       0,
@@ -45,43 +45,43 @@ function model(parent) {
       1.44 - 0.06 * j,
       0.289,
       0.39,
-      j % 2 ? 0xff963b : 0xffbd4f,
+      j % 2 ? 0x343543 : 0x464758,
     )
-    b.box(0, 1.27, j * 0.675 - 1.4, 0.338, 0.65, 0.32, maroon)
-    b.box(0, 1.6, j * 0.675 - 1.47, 0.202, 0.33, 0.246, fire)
+    b.box(0, 1.27, j * 0.675 - 1.4, 0.338, 0.65, 0.32, obsidian)
+    b.box(0, 1.6, j * 0.675 - 1.47, 0.202, 0.33, 0.246, spine)
   }
   head
-    .box(0, 0.42, 0.86, 2.12, 1.61, 1.74, scarlet)
-    .box(0, 1.192, 0.74, 1.67, 0.426, 1.58, red)
-    .box(0, 0.036, 1.934, 1.63, 0.679, 1.16, red)
-    .box(0, 0.17, 2.3, 1.52, 0.538, 0.559, scarlet)
-    .box(0, -0.214, 2.16, 1.399, 0.124, 0.911, maroon)
-    .box(0, 0.887, 1.67, 0.36, 0.425, 0.412, 0xff6726)
-    .box(0, 1.413, 0.64, 0.285, 0.55, 0.794, fire)
+    .box(0, 0.42, 0.86, 2.12, 1.61, 1.74, ridge)
+    .box(0, 1.192, 0.74, 1.67, 0.426, 1.58, scales)
+    .box(0, 0.036, 1.934, 1.63, 0.679, 1.16, scales)
+    .box(0, 0.17, 2.3, 1.52, 0.538, 0.559, ridge)
+    .box(0, -0.214, 2.16, 1.399, 0.124, 0.911, obsidian)
+    .box(0, 0.887, 1.67, 0.36, 0.425, 0.412, 0x3a3b4c)
+    .box(0, 1.413, 0.64, 0.285, 0.55, 0.794, spine)
   const lower = new Batch()
   lower
-    .box(0, 0, 1.18, 1.457, 0.338, 1.76, rust)
-    .box(0, 0.176, 1.32, 1.29, 0.089, 1.429, 0xff6444)
-    .box(0, -0.156, 1.31, 1.14, 0.147, 1.439, gold)
+    .box(0, 0, 1.18, 1.457, 0.338, 1.76, plates)
+    .box(0, 0.176, 1.32, 1.29, 0.089, 1.429, 0xb6414b)
+    .box(0, -0.156, 1.31, 1.14, 0.147, 1.439, horn)
   const wings = [],
     legs = []
   for (const side of [-1, 1]) {
     const x = (v) => side * v
     head
-      .box(x(0.697), 0.611, 1.717, 0.598, 0.483, 0.185, maroon)
-      .box(x(0.553), 0.845, 1.789, 0.484, 0.22, 0.228, rust)
-      .box(x(0.885), 1.02, 1.776, 0.436, 0.25, 0.226, rust)
-      .box(x(0.981), 0.167, 1.202, 0.39, 0.55, 0.963, red)
-      .box(x(0.956), 0.09, 0.98, 0.273, 0.203, 1.41, fire)
-      .box(x(0.433), 0.256, 2.589, 0.23, 0.152, 0.059, maroon)
+      .box(x(0.697), 0.611, 1.717, 0.598, 0.483, 0.185, obsidian)
+      .box(x(0.553), 0.845, 1.789, 0.484, 0.22, 0.228, plates)
+      .box(x(0.885), 1.02, 1.776, 0.436, 0.25, 0.226, plates)
+      .box(x(0.981), 0.167, 1.202, 0.39, 0.55, 0.963, scales)
+      .box(x(0.956), 0.09, 0.98, 0.273, 0.203, 1.41, spine)
+      .box(x(0.433), 0.256, 2.589, 0.23, 0.152, 0.059, obsidian)
       .box(x(0.606), -0.396, 2.34, 0.162, 0.414, 0.18, 0xfff8d8)
       .box(x(0.606), -0.618, 2.34, 0.083, 0.121, 0.099, 0xffffdf)
     lower.box(x(0.455), 0.26, 1.92, 0.126, 0.22, 0.12, 0xfff5d2)
     bright
-      .box(x(0.699), 0.561, 1.841, 0.388, 0.252, 0.081, 0xffde22)
-      .box(x(0.808), 0.709, 1.844, 0.218, 0.131, 0.085, 0xffde22)
-      .box(x(0.69), 0.576, 1.905, 0.086, 0.219, 0.042, 0x33162a)
-    glow(neck, x(0.703), 0.565, 1.96, 0.93, 0xff771c, 0.48)
+      .box(x(0.699), 0.561, 1.841, 0.422, 0.282, 0.081, 0xc025ff)
+      .box(x(0.808), 0.709, 1.844, 0.218, 0.131, 0.085, 0xc025ff)
+      .box(x(0.69), 0.576, 1.905, 0.078, 0.199, 0.042, 0xfbbaff)
+    glow(neck, x(0.703), 0.565, 1.96, 1.17, 0x9612ff, 0.85)
     for (let j = 0; j < 5; j++) {
       const k = 0.489 - j * 0.068
       head.box(
@@ -91,19 +91,19 @@ function model(parent) {
         k,
         k + 0.109,
         k + 0.104,
-        [maroon, 0xbd6233, fire, gold, 0xfff0a1][j],
+        [obsidian, 0x353644, spine, horn, 0xfff0a1][j],
       )
     }
     for (let j = 0; j < 3; j++) {
-      head.box(x(1.06 + 0.159 * j), 0.715 - 0.4 * j, 0.78 - j * 0.22, 0.531, 0.247, 0.447, fire)
-      head.box(x(1.32 + 0.159 * j), 0.792 - 0.4 * j, 0.619 - j * 0.22, 0.24, 0.187, 0.343, gold)
+      head.box(x(1.06 + 0.159 * j), 0.715 - 0.4 * j, 0.78 - j * 0.22, 0.531, 0.247, 0.447, spine)
+      head.box(x(1.32 + 0.159 * j), 0.792 - 0.4 * j, 0.619 - j * 0.22, 0.24, 0.187, 0.343, horn)
     }
     for (const rear of [-1, 1]) {
       const leg = group(chest, x(0.94), -0.43, rear * 1.046)
       const claw = new Batch()
-        .box(0, -0.24, 0, 0.669, 0.983, 0.766, red)
-        .box(0, -0.739, 0.158, 0.515, 0.732, 0.53, rust)
-        .box(0, -1.02, 0.393, 0.625, 0.405, 0.765, maroon)
+        .box(0, -0.24, 0, 0.669, 0.983, 0.766, scales)
+        .box(0, -0.739, 0.158, 0.515, 0.732, 0.53, plates)
+        .box(0, -1.02, 0.393, 0.625, 0.405, 0.765, obsidian)
       for (const dx of [-0.21, 0, 0.21]) claw.box(dx, -1.12, 0.788, 0.136, 0.25, 0.324, 0xffd986)
       claw.mesh(leg)
       legs.push(leg)
@@ -124,22 +124,22 @@ function model(parent) {
           0.294,
           h,
           0.24,
-          j < 2 ? rust : j % 2 ? 0xf05522 : 0xf56120,
+          j < 2 ? plates : j % 2 ? 0x242632 : 0x282937,
         )
-        .box(x(0.161 + j * 0.282), y, 0, 0.378, 0.395, 0.439, maroon)
-        .box(x(0.161 + j * 0.282), y + 0.129, 0.08, 0.339, 0.159, 0.329, red)
+        .box(x(0.161 + j * 0.282), y, 0, 0.378, 0.395, 0.439, obsidian)
+        .box(x(0.161 + j * 0.282), y + 0.129, 0.08, 0.339, 0.159, 0.329, scales)
     }
     for (let j = 0; j < 13; j++) {
       const y = 0.3 - min(2.1, j * 0.119 + j * j * 0.004)
       const h = max(0.16, 2.65 - 0.143 * j - 0.51 * abs(sin(j * 0.574)))
       const rib = j === 0 || j === 6 || j === 11
       outer
-        .box(x(j * 0.253), y - h * 0.5, 0, 0.266, h, 0.18, rib ? red : j % 2 ? 0xff7921 : 0xff8c26)
-        .box(x(j * 0.253), y, 0.018, 0.329, 0.33, 0.363, maroon)
-        .box(x(j * 0.253), y + 0.104, 0.035, 0.299, 0.146, 0.357, rust)
-      if (rib) outer.box(x(j * 0.253), y - h, -0.007, 0.209, 0.287, 0.231, maroon)
+        .box(x(j * 0.253), y - h * 0.5, 0, 0.266, h, 0.18, rib ? scales : j % 2 ? 0x2d303f : 0x272937)
+        .box(x(j * 0.253), y, 0.018, 0.329, 0.33, 0.363, obsidian)
+        .box(x(j * 0.253), y + 0.104, 0.035, 0.299, 0.146, 0.357, plates)
+      if (rib) outer.box(x(j * 0.253), y - h, -0.007, 0.209, 0.287, 0.231, obsidian)
     }
-    outer.box(0, 0.551, 0, 0.29, 0.49, 0.307, gold).box(x(0.074), 0.864, 0, 0.16, 0.267, 0.222, 0xffedac)
+    outer.box(0, 0.551, 0, 0.29, 0.49, 0.307, horn).box(x(0.074), 0.864, 0, 0.16, 0.267, 0.222, 0xffedac)
     inner.mesh(arm)
     outer.mesh(tip)
     wings.push({ arm, tip, side })
@@ -155,8 +155,8 @@ function model(parent) {
     const node = group(last, 0, j === 0 ? 0.22 : 0, j === 0 ? -1.49 : -0.715),
       r = 1.39 - j * 0.15
     new Batch()
-      .box(0, 0, -0.341, r, r, 0.863, j % 2 ? red : scarlet)
-      .box(0, r * 0.55, -0.27, 0.197, 0.44, 0.363, j === 7 ? gold : fire)
+      .box(0, 0, -0.341, r, r, 0.863, j % 2 ? scales : ridge)
+      .box(0, r * 0.55, -0.27, 0.197, 0.44, 0.363, j === 7 ? horn : spine)
       .mesh(node)
     last = node
     tail.push(node)

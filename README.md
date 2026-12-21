@@ -12,6 +12,17 @@ A third-person voxel adventure built with Three.js. Mine crystals, forge a diamo
 - Cross either bridge to reach the Crystal Vault. Walk up to the chest to restore health and fill your dynamite belt. The **Exit** button guides you back outside.
 - After the third wave, dodge the dragon's fireballs. Throw dynamite while Cinderwing flies and slash when it lands. If you fall during this fight, choose **Retry boss**.
 
+## Building with iron
+
+1. Hold **I**, click a silver deposit, or choose **Build → Mine iron**. Each strike gives 5 iron. You can find iron in the valley and underground.
+2. Press **B** or tap **Build** to pause combat and choose a piece. A block costs 1 iron. A tower costs 10 and requires flat ground outdoors.
+3. Click or tap a spot to build there. You can also use **Place** or **Enter** to accept the suggested position. A turquoise preview marks a valid spot. For custom buildings, select the top or side of an existing block to extend it.
+4. Choose **Remove** and select a piece to recover its iron. Choose **Done** to return to combat.
+
+Click the tower or press **C** nearby to walk through the doorway and climb the ladder. Use the same control to descend. Rocklings cannot enter the tower or hurt you inside. Throw dynamite from the roof and watch for dragon fire. Buildings last across waves and boss retries. Restarting the game clears them.
+
+## Controls and music
+
 | Action                     | Mouse and keyboard                      |
 | -------------------------- | --------------------------------------- |
 | Move                       | Arrow keys, WASD or click a destination |
@@ -20,12 +31,18 @@ A third-person voxel adventure built with Three.js. Mine crystals, forge a diamo
 | Sprint                     | Hold Shift while moving                 |
 | Jump                       | J, or Space before forging the sword    |
 | Mine                       | Click ore or hold E nearby              |
+| Mine iron                  | I or click a silver deposit             |
+| Build                      | B to open or close, Enter to place      |
+| Climb or descend           | C or click a tower                      |
 | Throw dynamite             | Right-click or press F                  |
 | Find diamond ore and forge | R or the sword button                   |
 | Swing the sword            | Space or R after forging                |
 | Pause, controls and sound  | Escape or H                             |
+| Toggle music               | M                                       |
 
 On touchscreens, tap to walk or interact, drag the left stick to move and swipe the view to look around. The three tool buttons mine, throw and forge or slash. Tap the up arrow to jump.
+
+The original ’90s-style MIDI loop [Crystal Rush](src/crystal-rush.mid) starts with your first input. The pause menu has separate controls for music and sound effects.
 
 ## Development
 
@@ -35,4 +52,4 @@ Run `npm ci` and `npm run dev` to start a local server. The game uses procedural
 - `npx playwright install chromium` installs the test browser. Run `npm test` to rebuild and check gameplay, desktop input and touch controls.
 - Pushes to `main` trigger the GitHub Pages workflow in `.github/workflows/pages.yml`. It builds the game and publishes only the contents of `dist`.
 
-The HTML file includes notices for Three.js, Pixelify Sans and Silkscreen.
+The HTML file includes notices for Three.js, midi-file, Pixelify Sans and Silkscreen.

@@ -1,3 +1,4 @@
+import { pauseMusic } from './sound.js'
 import * as T from 'three'
 import { makeWorld } from './world.js'
 import { Game } from './game.js'
@@ -33,6 +34,7 @@ let last = 0,
 function frame(now) {
   const dt = last ? Math.min(0.105, (now - last) / 1000) : 1 / 60
   last = now
+  pauseMusic(!game.canPlay || document.hidden)
   if (game.canPlay || dirty) {
     // Leave the interface at full resolution on slower graphics hardware.
     if (game.mode === 'playing' && dt > 0.045) slowFrames++

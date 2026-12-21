@@ -1015,3 +1015,52 @@ p {
 .touch :is(#build, #climb, .palette) kbd {
   display: none;
 }
+#audioStart,
+#testSound {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+#audioStart {
+  position: absolute;
+  right: 0;
+  top: 74px;
+  height: 51px;
+  font-size: 19px;
+  padding: 0 16px;
+  white-space: nowrap;
+  color: var(--gold);
+}
+#return:not([hidden]) ~ .actions #audioStart {
+  top: 149px;
+}
+#testSound {
+  grid-column: span 2;
+  font-size: 16px;
+  padding: 8px;
+  color: #8efbf9;
+}
+#testSound svg {
+  width: 19px;
+  height: 16px;
+}
+#audioStatus {
+  font-size: 15px;
+  color: #ffdc7b;
+  margin-top: 9px;
+  line-height: 1.2;
+}
+#audioStatus:empty {
+  display: none;
+}
+@media (max-width: 530px) {
+  #audioStart {
+    top: 86px;
+    font-size: 21px;
+    height: 60px;
+  }
+  #return:not([hidden]) ~ .actions #audioStart {
+    top: 261px;
+  }
+}

@@ -1,5 +1,5 @@
-import { el } from './ui.js'
-import { unlock, toggleSound, toggleMusic } from './sound.js'
+import { el, notify } from './ui.js'
+import { audioReady, onAudioChange, testSound, unlock, toggleSound, toggleMusic } from './sound.js'
 import { clamp, hypot, max, vec } from './blocks.js'
 
 export function controls(game, canvas) {
@@ -21,6 +21,7 @@ export function controls(game, canvas) {
   }
   function showMenu(mode) {
     game.build.close()
+    el('audioStatus').textContent = ''
     const failed = mode === 'lost',
       won = mode === 'win',
       ended = failed || won
@@ -107,11 +108,44 @@ export function controls(game, canvas) {
   }
   el('resume').onclick = resume
   el('retry').onclick = () => game.reset()
-  el('sound').onclick = () => (el('sound').textContent = toggleSound() ? 'Sound on' : 'Sound off')
+  function showSound(enabled) {
+    el('sound').textContent = enabled ? 'Sound on' : 'Sound off'
+    el('testSound').querySelector('span').textContent = enabled ? 'Test sound' : 'Enable and test sound'
+  }
+  el('sound').onclick = () => {
+    el('audioStatus').textContent = ''
+    showSound(toggleSound())
+  }
+  const prompt = el('audioStart')
+  onAudioChange(() => {
+    prompt.hidden = audioReady()
+  })
+  let testTimer
+  prompt.onclick = el('testSound').onclick = () => {
+    testSound()
+    showSound(true)
+    clearTimeout(testTimer)
+    testTimer = setTimeout(() => {
+      const message = audioReady()
+        ? 'No chime? Check if this tab or site is muted.'
+        : 'Audio is blocked. Allow sound for this site and try again.'
+      if (!el('overlay').hidden) el('audioStatus').textContent = message
+      else if (!audioReady()) notify(message, 3500)
+    }, 850)
+  }
   const switchMusic = () => (el('music').textContent = toggleMusic() ? 'Music on' : 'Music off')
   el('music').onclick = switchMusic
   document.addEventListener('contextmenu', (event) => event.preventDefault())
-  document.addEventListener('pointerdown', unlock, true)
+  // Touch browsers may require the release or click to grant audio playback.
+  for (const event of ['pointerdown', 'pointerup', 'touchend', 'click']) {
+    document.addEventListener(
+      event,
+      (ev) => {
+        if (!audioReady() && !prompt.contains(ev.target)) unlock()
+      },
+      true,
+    )
+  }
   document.addEventListener('keydown', (ev) => {
     const key = ev.code
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return
@@ -143,12 +177,16 @@ export function controls(game, canvas) {
       ].includes(key)
     )
       return
-    if (!game.canPlay && ev.target instanceof HTMLButtonElement && ['Enter', 'Space'].includes(key))
+    if (
+      (!game.canPlay || ev.target === prompt) &&
+      ev.target instanceof HTMLButtonElement &&
+      ['Enter', 'Space'].includes(key)
+    )
       return
     ev.preventDefault()
     if (ev.repeat) return
-    unlock()
     if (key === 'KeyM') return switchMusic()
+    unlock()
     if (game.canPlay && key === 'KeyB') {
       clear()
       build.open()

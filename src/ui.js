@@ -2,6 +2,10 @@ import './style.css'
 import { portrait, heart, foe, pick, stick, mouse, orb, shield, sword, ingot } from './icons.js'
 
 export const el = (id) => document.getElementById(id)
+const speaker = `<svg viewBox="0 0 24 20" width="24" height="20" fill="currentColor" aria-hidden="true">
+  <path d="M0 6h4V4h3V2h3V0h2v20h-2v-2H7v-2H4v-2H0z"/>
+  <path d="M14 5h2v2h2v6h-2v2h-2V12h2V8h-2zM18 1h2v2h2v3h2v8h-2v3h-2v2h-2v-3h2v-3h2V7h-2V4h-2z"/>
+</svg>`
 el('hud').innerHTML = `
   <div class="top left panel vitals">
     <div class="avatar">${portrait}</div>
@@ -33,6 +37,7 @@ el('hud').innerHTML = `
       ${foe}<span id="score">0/5</span>
     </div>
     <button class="panel" id="pause" aria-label="Pause game" title="Pause (Esc)"><i></i><i></i></button>
+    <button class="panel" id="audioStart">${speaker}Enable sound</button>
   </div>
   <div id="cross"></div>
   <div class="keys bottom left"><kbd>WASD / ↑↓←→</kbd> Move &nbsp;<kbd id="jumpKey">Space</kbd> Jump</div>
@@ -56,7 +61,9 @@ el('hud').innerHTML = `
         <button id="music" title="Toggle music (M)">Music on</button>
         <button id="sound">Sound on</button>
         <button id="retry">Restart</button>
+        <button id="testSound">${speaker}<span>Test sound</span></button>
       </div>
+      <small id="audioStatus" role="status"></small>
     </section>
   </div>`
 

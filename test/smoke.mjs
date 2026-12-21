@@ -196,6 +196,26 @@ try {
     })
     view.on('pageerror', (e) => errors.push(e.message))
     await view.addInitScript(() => {
+      // Check the signal after the effects and music gains. A loop can be
+      // scheduled successfully while the browser is still suppressing audio.
+      const connect = AudioNode.prototype.connect
+      const outputs = []
+      AudioNode.prototype.connect = function (node, ...args) {
+        if (node === this.context.destination) {
+          const meter = this.context.createAnalyser()
+          meter.fftSize = 16384
+          connect.call(this, meter)
+          outputs.push(meter)
+        }
+        return connect.call(this, node, ...args)
+      }
+      const samples = new Float32Array(16384)
+      window.audible = (index) => {
+        const meter = outputs[index]
+        if (meter?.context.state !== 'running') return false
+        meter.getFloatTimeDomainData(samples)
+        return samples.some((sample) => Math.abs(sample) > 0.01)
+      }
       const start = AudioBufferSourceNode.prototype.start
       AudioBufferSourceNode.prototype.start = function (...args) {
         if (this.loop && this.buffer?.duration > 50) window.theme = this
@@ -204,10 +224,18 @@ try {
     })
     await view.goto(packaged)
     await view.waitForSelector('#mine')
+    assert(await view.isVisible('#audioStart'))
+    if (mobile) await view.tap('#audioStart')
+    else await view.keyboard.press('KeyM')
+    await view.waitForFunction(() => window.audible(1))
+    assert(await view.isHidden('#audioStart'))
+    await view.evaluate(() => window.theme.context.suspend())
+    await view.waitForSelector('#audioStart')
     assert.equal(await view.textContent('#count'), '2')
     if (mobile) await view.tap('#mine')
     else await view.mouse.click(186, 462)
     await view.waitForFunction(() => document.querySelector('#count').textContent === '3')
+    await view.waitForFunction(() => window.audible(1))
     await view.waitForFunction(() => window.theme?.playbackRate.value === 1)
     if (mobile) await view.tap('#throw')
     else await view.mouse.click(760, 429, { button: 'right' })
@@ -221,6 +249,12 @@ try {
     assert.equal(await view.textContent('#music'), 'Music off')
     await view.click('#sound')
     assert.equal(await view.textContent('#sound'), 'Sound off')
+    await view.waitForFunction(() => !window.audible(0) && !window.audible(1))
+    await view.click('#testSound')
+    await view.waitForFunction(() => window.audible(0))
+    assert.equal(await view.textContent('#sound'), 'Sound on')
+    assert.equal(await view.textContent('#music'), 'Music off')
+    await view.click('#sound')
     await view.click('#retry')
     await view.keyboard.press('KeyM')
     await view.waitForFunction(() => window.theme.playbackRate.value === 1)

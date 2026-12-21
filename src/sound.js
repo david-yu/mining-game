@@ -1,15 +1,28 @@
 import themeUrl from './crystal-rush.mid?inline'
 import { renderTheme } from './music.js'
 
+const effectsLevel = 0.31
+const musicLevel = 0.32
 let ctx, master, music, volume
+let stateChanged = () => {}
+export function onAudioChange(callback) {
+  stateChanged = callback
+  callback()
+}
+export function audioReady() {
+  return ctx?.state === 'running'
+}
+
 let musicOn = true,
   paused = false,
   loading = false
-async function prepareMusic() {
+async function prepareMusic(context) {
   loading = true
   try {
     const response = await fetch(themeUrl)
-    const { rate, left, right } = renderTheme(new Uint8Array(await response.arrayBuffer()))
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    if (context !== ctx) return
+    const { rate, left, right } = renderTheme(bytes)
     const buffer = ctx.createBuffer(2, left.length, rate)
     buffer.copyToChannel(left, 0)
     buffer.copyToChannel(right, 1)
@@ -22,13 +35,17 @@ async function prepareMusic() {
     updateMusic()
     music.start()
   } catch (error) {
+    if (context === ctx) {
+      loading = false
+      music = null
+    }
     console.warn('Music unavailable', error)
   }
 }
 function updateMusic() {
   if (!music) return
   const playing = musicOn && !paused
-  volume.gain.setTargetAtTime(playing ? 0.21 : 0, ctx.currentTime, 0.016)
+  volume.gain.setTargetAtTime(playing ? musicLevel : 0, ctx.currentTime, 0.016)
   music.playbackRate.setValueAtTime(playing ? 1 : 0, ctx.currentTime)
 }
 export function pauseMusic(value) {
@@ -37,28 +54,49 @@ export function pauseMusic(value) {
   updateMusic()
 }
 export function toggleMusic() {
-  musicOn = !musicOn
+  // The first press of M should start the music even on a silent title screen.
+  if (audioReady() || !musicOn) musicOn = !musicOn
   if (musicOn) unlock()
   updateMusic()
   return musicOn
 }
 let enabled = true
 export function unlock() {
-  if ((!enabled && !musicOn) || !window.AudioContext) return
-  if (!ctx) {
-    ctx = new AudioContext()
-    master = ctx.createGain()
-    master.gain.value = enabled ? 0.26 : 0
-    master.connect(ctx.destination)
+  if (!enabled && !musicOn) return
+  const Audio = window.AudioContext || window.webkitAudioContext
+  if (!Audio) return
+  try {
+    if (!ctx || ctx.state === 'closed') {
+      ctx = new Audio()
+      ctx.onstatechange = () => stateChanged()
+      master = ctx.createGain()
+      master.gain.value = enabled ? effectsLevel : 0
+      master.connect(ctx.destination)
+      music = null
+      loading = false
+    }
+    // Resume within the gesture, before any asynchronous MIDI work. Mobile
+    // browsers can interrupt an existing context when another app takes audio.
+    if (!audioReady()) ctx.resume().catch((error) => console.warn('Audio resume failed', error))
+    if (musicOn && !loading) prepareMusic(ctx)
+    stateChanged()
+  } catch (error) {
+    console.warn('Audio unavailable', error)
   }
-  if (musicOn && !loading) prepareMusic()
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {})
 }
 export function toggleSound() {
   enabled = !enabled
   if (enabled) unlock()
-  if (master) master.gain.value = enabled ? 0.26 : 0
+  if (master) master.gain.value = enabled ? effectsLevel : 0
   return enabled
+}
+export function testSound() {
+  if (!enabled) toggleSound()
+  else unlock()
+  if (!ctx) return
+  tone(523, 523, 0.3, 0.39)
+  tone(659, 659, 0.32, 0.39, 'triangle', 0.13)
+  tone(784, 784, 0.42, 0.39, 'triangle', 0.26)
 }
 function tone(from, to, duration, volume, type = 'triangle', delay = 0) {
   const start = ctx.currentTime + delay

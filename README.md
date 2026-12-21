@@ -42,7 +42,7 @@ Click the tower or press **C** nearby to walk through the doorway and climb the 
 
 On touchscreens, tap to walk or interact, drag the left stick to move and swipe the view to look around. The three tool buttons mine, throw and forge or slash. Tap the up arrow to jump.
 
-The original ’90s-style MIDI loop [Crystal Rush](src/crystal-rush.mid) starts with your first input. The pause menu has separate controls for music and sound effects.
+Choose **Enable sound** to hear a short chime and start the original ’90s-style MIDI loop [Crystal Rush](src/crystal-rush.mid) before playing. A gameplay input also starts audio. Press **M** to toggle music. The pause menu has separate music and effects controls, plus **Test sound** to play the chime while paused.
 
 ## Development
 

@@ -79,11 +79,11 @@ export const heart = art(
 export const foe = art(
   'foe',
   [
-    '..#............#..',
-    '.#y#..........#y#.',
-    '.#yO#..####..#Oy#.',
-    '.#OO###vvvV###OO#.',
-    '..##vvvVVVVvvv##..',
+    '.......###........',
+    '......#vv###......',
+    '....##vVVVVV##....',
+    '..##vvVVvVVBvv##..',
+    '..#vvVVBVVVVVBV#..',
     '..#vVVVVVVVVVVv#..',
     '.#vVBVvvVVvBVVvP#.',
     '.#BVVVVBPVVVVBVP#.',
@@ -98,8 +98,6 @@ export const foe = art(
   ],
   {
     '#': '#110d23',
-    y: '#ffed89',
-    O: '#ffa128',
     k: '#000000',
     V: '#72b143',
     P: '#468137',

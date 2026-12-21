@@ -229,7 +229,7 @@ export function rockling(scene, index) {
     lime = 0xb2df58
   const b = new Batch(),
     face = new Batch()
-  // The horned head rests on a stack of articulated, mossy stone plates.
+  // A small tuft of moss grows in the center of the head.
   b.box(0, 1.54, 0, 1.16, 0.98, 1.02, skin, 'moss', 0.76)
     .box(0, 2.04, -0.033, 0.862, 0.134, 0.806, skin, 'moss')
     .box(0.051, 2.12, -0.063, 0.372, 0.12, 0.429, moss)
@@ -252,9 +252,6 @@ export function rockling(scene, index) {
     b.box(s * 0.623, 0.964, -0.016, 0.296, 0.66, 0.49, 0x9ccd9d, 'moss')
       .box(s * 0.651, 1.246, 0.033, 0.357, 0.304, 0.505, skin, 'moss')
       .box(s * 0.662, 0.659, 0.097, 0.361, 0.289, 0.53, dark)
-      .box(s * 0.424, 2.075, 0.098, 0.238, 0.228, 0.269, dark)
-      .box(s * 0.537, 2.189, 0.087, 0.229, 0.228, 0.24, 0xffad46)
-      .box(s * 0.609, 2.312, 0.066, 0.14, 0.18, 0.163, 0xffdf83)
     mark(s * 0.271, 1.613, 0.297, 0.207)
     mark(s * 0.344, 1.756, 0.151, 0.079)
   }

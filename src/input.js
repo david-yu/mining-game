@@ -28,20 +28,21 @@ export function controls(game, canvas) {
     el('overlay').hidden = false
     el('hud').classList.add('paused')
     el('title').textContent = won ? 'Hollow cleared!' : failed ? 'Game over' : 'Paused'
-    const { wave, kills, ore, boss, sword } = game.state
-    const total = kills + (wave > 1 ? 5 : 0) + (wave === 3 ? 7 : 0)
+    const { wave, kills, ore, boss, sword, underworld } = game.state
+    const total = underworld ? 21 + kills : kills + (wave > 1 ? 5 : 0) + (wave === 3 ? 7 : 0)
+    const goal = underworld
+      ? 'Defeat all seven guardians. Rift wraiths teleport and armored boars take two blasts.'
+      : 'Clear three waves, defeat Cinderwing and descend into the Underworld.'
+    const outcome = won
+      ? 'You cleared the Underworld!'
+      : underworld
+        ? 'You fell in the Underworld.'
+        : boss
+          ? 'Cinderwing won this round.'
+          : 'You reached wave ' + wave + '.'
     el('description').textContent = ended
-      ? (won
-          ? 'You defeated Cinderwing!'
-          : boss
-            ? 'Cinderwing won this round.'
-            : 'You reached wave ' + wave + '.') +
-        ' ' +
-        total +
-        ' rocklings defeated and ' +
-        ore +
-        ' crystals mined.'
-      : 'Mine red ore for dynamite. Clear three waves and defeat Cinderwing!'
+      ? outcome + ' ' + total + ' enemies defeated and ' + ore + ' crystals mined.'
+      : goal
     const rows = touch
       ? [
           ['Move', 'Left stick'],
@@ -50,8 +51,8 @@ export function controls(game, canvas) {
           ['Forge / Slash', 'Sword button'],
           ['Mine nearby ore', 'Hold the pickaxe'],
           ['Throw at a rockling', 'Tap dynamite'],
-          ['Mine iron / Construct', 'Build menu'],
-          ['Use ladder', 'Tap tower'],
+          ['Iron / Wood / Build', 'Build menu'],
+          ['Enter or climb', 'Tap house or tower'],
         ]
       : [
           ['Move', 'Click, arrows or WASD'],
@@ -60,15 +61,22 @@ export function controls(game, canvas) {
           [sword ? 'Swing sword' : 'Find diamond / Forge', sword ? 'Space or R' : 'R or sword button'],
           ['Mine nearby ore', 'Left click or E'],
           ['Throw dynamite', 'Right click or F'],
-          ['Iron / Build / Climb', 'I / B / C'],
+          ['Iron / Tree / Build / Enter', 'I / T / B / C'],
           ['Pause / Music', 'Esc / M'],
         ]
     el('controls').innerHTML = ended
       ? ''
       : rows.map(([action, key]) => '<div><b>' + key + '</b>' + action + '</div>').join('') +
-        '<small>Forge a sword with cave diamonds. Collect five orbs for a shield. Iron blocks cost 1 each. A tower costs 10 and keeps rocklings out.</small>'
-    el('resume').textContent = failed && boss ? 'Retry boss' : ended ? 'Play again' : 'Resume'
-    el('retry').hidden = ended && !(failed && boss)
+        '<small>Forge a sword with cave diamonds. Collect five orbs for a shield. A house costs 10 wood from one pine. Towers cost 10 iron.</small>'
+    el('resume').textContent =
+      failed && underworld
+        ? 'Retry Underworld'
+        : failed && boss
+          ? 'Retry boss'
+          : ended
+            ? 'Play again'
+            : 'Resume'
+    el('retry').hidden = ended && !(failed && (boss || underworld))
     clear()
   }
   game.onMenu = showMenu
@@ -83,7 +91,8 @@ export function controls(game, canvas) {
       game.mode = modeBeforePause
       el('overlay').hidden = true
       el('hud').classList.remove('paused')
-    } else if (game.mode === 'lost' && game.state.boss) game.startBoss()
+    } else if (game.mode === 'lost' && game.state.underworld) game.startUnderworld()
+    else if (game.mode === 'lost' && game.state.boss) game.startBoss()
     else if (!game.canPlay) game.reset()
   }
   function toggle() {
@@ -96,8 +105,9 @@ export function controls(game, canvas) {
     clear()
     build.open()
   }
-  el('climb').onclick = () => build.climb()
+  el('climb').onclick = () => build.enter()
   el('done').onclick = () => build.close()
+  el('chop').onclick = () => game.chopTree()
   el('iron').onclick = () => game.mineIron()
   el('place').onclick = () => build.place()
   for (const btn of document.querySelectorAll('[data-piece]'))
@@ -153,6 +163,7 @@ export function controls(game, canvas) {
       ![
         'KeyB',
         'KeyI',
+        'KeyT',
         'KeyC',
         'KeyM',
         'KeyR',
@@ -187,11 +198,13 @@ export function controls(game, canvas) {
     if (ev.repeat) return
     if (key === 'KeyM') return switchMusic()
     unlock()
+    if (game.descent && !['Escape', 'KeyP', 'KeyH'].includes(key)) return
     if (game.canPlay && key === 'KeyB') {
       clear()
       build.open()
       return
     }
+    if (game.canPlay && key === 'KeyT') return game.chopTree()
     if (game.canPlay && key === 'KeyI') {
       keys.add(key)
       game.mineIron()
@@ -203,7 +216,7 @@ export function controls(game, canvas) {
       return
     }
     if (game.canPlay && key === 'KeyC') {
-      build.climb()
+      build.enter()
       return
     }
     if (['Escape', 'KeyP', 'KeyH'].includes(key)) return toggle()
@@ -223,7 +236,7 @@ export function controls(game, canvas) {
     y: 1 - (ev.clientY * 2) / innerHeight,
   })
   canvas.addEventListener('pointerdown', (ev) => {
-    if (!game.canPlay || drag) return
+    if (!game.canPlay || game.descent || drag) return
     if (ev.button === 2) return build.active ? build.close() : game.throw(pointer(ev))
     if (ev.button !== 0) return
     canvas.setPointerCapture(ev.pointerId)
@@ -313,7 +326,7 @@ export function controls(game, canvas) {
     if (document.hidden && game.mode === 'playing') pause()
   })
   return () => {
-    if (build.active) return
+    if (build.active || game.descent) return
     input.x = clamp(
       pad.x + (keys.has('KeyD') || keys.has('ArrowRight')) - (keys.has('KeyA') || keys.has('ArrowLeft')),
       -1,

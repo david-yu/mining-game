@@ -135,6 +135,62 @@ try {
     const refunded = game.state.iron === 5 && build.pieces.length === 0
     const construction = { needsIron, canBuild, paid, onRoof, inside, safe, cleared, stacked, refunded }
     game.reset()
+    build.open()
+    build.choose('house')
+    build.place()
+    construction.needsWood = build.pieces.length === 0
+    game.chopTree()
+    const pine = game.path.target
+    follow()
+    construction.chopped = game.state.wood === 10 && !pine.root.visible && game.state.iron === 0
+    build.open()
+    build.choose('plank')
+    build.place()
+    construction.plank = build.pieces.length === 1 && game.state.wood === 9
+    build.remove(build.pieces[0])
+    build.choose('house')
+    build.place()
+    construction.housePaid = build.pieces[0]?.kind === 'house' && game.state.wood === 0
+    game.travel(build.pieces[0])
+    follow()
+    construction.sheltered = !!build.protected(game.pos)
+    build.enter()
+    follow()
+    construction.left = !build.shelterAt(game.pos)
+    build.open()
+    build.remove(build.pieces[0])
+    construction.woodRefund = game.state.wood === 10 && build.pieces.length === 0
+    game.reset()
+    construction.regrown = pine.root.visible && game.state.wood === 0
+    const depths = {}
+    game.state.sword = true
+    game.state.shield = true
+    game.startBoss()
+    game.hitDragon(game.state.dragonHP)
+    advance(170)
+    depths.shaft = game.descent > 0
+    advance(230)
+    depths.arrived = game.state.underworld && game.pos.z < -51 && game.state.sword && game.state.shield
+    depths.guardians = game.foes.length === 7 && new Set(game.foes.map((e) => e.species)).size === 3
+    const spirit = game.foes.find((e) => e.species === 'Rift wraith')
+    const prior = spirit.root.position.clone()
+    spirit.blink = spirit.delay = 0
+    advance(1)
+    depths.teleported = spirit.root.position.distanceTo(prior) > 2
+    const boar = game.foes.find((e) => e.species === 'Ember boar')
+    game.hitRockling(boar, 1)
+    depths.armor = boar.alive && boar.hp === 1
+    game.state.shield = false
+    game.state.health = 1
+    game.damage(boar)
+    depths.loss = game.mode === 'lost'
+    game.startUnderworld()
+    depths.retry = game.state.health === 5 && game.state.kills === 0 && boar.hp === 2 && game.state.sword
+    game.reset()
+    depths.restart =
+      !game.state.underworld &&
+      game.foes === game.valleyFoes &&
+      game.depthFoes.every((e) => !e.root.visible)
     const record = []
     const step = (n) => {
       advance(n)
@@ -155,7 +211,9 @@ try {
       else if (target && game.state.ammo) game.throw()
       step(72)
     }
+    depths.cleared = game.state.underworld && game.state.kills === 7
     return {
+      depths,
       construction,
       mined,
       forged,
@@ -177,6 +235,8 @@ try {
   console.log('Session', result.before, result.defeated, result.mode)
   for (const [key, value] of Object.entries(result.construction))
     assert(value, key + JSON.stringify(result.construction))
+  for (const [key, value] of Object.entries(result.depths))
+    assert(value, key + JSON.stringify(result.depths))
   for (const key of ['mined', 'forged', 'shield', 'blocked', 'treasure', 'exited', 'slashKill'])
     assert(result[key], key + JSON.stringify(result.travelLog))
   assert(result.record.some((row) => row[1] === 3 && row[2] === 9 && row[5] > 0))
@@ -305,7 +365,22 @@ try {
     await view.waitForFunction(() => document.querySelector('#climbText').textContent === 'Descend')
     await view.click('#climb')
     await view.waitForFunction(() => document.querySelector('#climbText').textContent === 'Climb')
-    console.log(mobile ? 'Touch' : 'Desktop', 'controls, MIDI playback and tower checks passed.')
+    await view.click('#pause')
+    await view.click('#retry')
+    if (mobile) {
+      await view.tap('#build')
+      await view.tap('#chop')
+    } else await view.mouse.click(270, 295)
+    await view.waitForFunction(() => document.querySelector('#woodCount').textContent === '10', null, {
+      timeout: 14000,
+    })
+    await view.click('#build')
+    await view.waitForSelector('[data-piece="house"].chosen')
+    await view.click('#place')
+    assert.equal(await view.textContent('#woodCount'), '0')
+    await view.click('#climb')
+    await view.waitForFunction(() => document.querySelector('#climbText').textContent === 'Leave')
+    console.log(mobile ? 'Touch' : 'Desktop', 'controls, MIDI playback, tower and house checks passed.')
     await view.close()
   }
   assert.equal(errors.length, 0, errors.join('\n'))

@@ -1,3 +1,4 @@
+import { depthFloor, makeDepths, makePassage } from './underworld.js'
 import { caveFloor, buildTunnel } from './tunnel.js'
 import * as T from 'three'
 import {
@@ -36,6 +37,12 @@ export const veins = [
   [-3.74, -26.55],
   [12.54, -37.4],
   [-3.12, -40.73],
+  [-3.41, -58.85],
+  [5.14, -59.4],
+  [-4.65, -66.5],
+  [4.9, -69.5],
+  [-2.85, -74.9],
+  [3.46, -76.3],
 ]
 export const solids = [],
   canopies = []
@@ -44,7 +51,9 @@ const range = (a, b) => a + random01() * (b - a)
 const choose = (items) => items[floor(range(0, items.length))]
 const variation = () => floor(random01() * 4)
 export function obstacle(x, z, w, d, h, base = 0) {
-  solids.push({ x, z, w: w / 2, d: d / 2, top: h + base, base })
+  const box = { x, z, w: w / 2, d: d / 2, top: h + base, base }
+  solids.push(box)
+  return box
 }
 
 function hill(x, z) {
@@ -78,6 +87,7 @@ for (let x = -N; x < N; x++) {
   for (let z = -N; z < N; z++) heights[x + N][z + N] = hill(x, z)
 }
 export function ground(x, z) {
+  if (z < -46) return depthFloor(x, z)
   return z < -16 ? caveFloor(x, z) : surface(x, z)
 }
 function surface(x, z) {
@@ -167,27 +177,39 @@ export function makeWorld(scene) {
   const mountains = peaks.mesh(scene, undefined, false)
 
   const trunkSites = []
+  const trees = (scene.userData.trees = [])
   function pine(x, z, height) {
     const base = surface(x, z)
+    const harvestable = abs(x) <= 16 && abs(z) <= 16 && hypot(x, z) < 20
+    const shape = harvestable ? new Batch() : built
     const trunk = height * 0.104
     const g = () => range(0.85, 1.07)
     const color = choose([0x31783e, 0x267049, 0x26734c, 0x307842, 0x286b4d, 0x4b892c])
-    built.box(x, base + height * 0.32, z, trunk, height * 0.64, trunk, 0xffffff, 'bark', 0.51)
+    shape.box(x, base + height * 0.32, z, trunk, height * 0.64, trunk, 0xffffff, 'bark', 0.51)
     for (let j = 0; j < 4; j++) {
       const top = base + height * (0.31 + j * 0.177)
       const w = height * (0.58 - j * 0.114) * g(),
         h = height * 0.145
       const leaves = tint(color, 0.8 + j * 0.16)
-      built.box(x, top + h * 0.54, z, w * 0.77, h * 1.06, w * 0.77, leaves, 'leaf', 0.55)
-      built.box(x, top + h * 0.44, z, w, h * 0.9, w * 0.5, leaves, 'leaf', 0.72)
-      built.box(x, top + h * 0.44, z, w * 0.5, h * 0.88, w, leaves, 'leaf', 0.66)
-      built.box(x, top + h * 1.25, z, w * 0.61, h * 0.8, w * 0.61, tint(leaves, 1.07), 'leaf', 0.76)
+      shape.box(x, top + h * 0.54, z, w * 0.77, h * 1.06, w * 0.77, leaves, 'leaf', 0.55)
+      shape.box(x, top + h * 0.44, z, w, h * 0.9, w * 0.5, leaves, 'leaf', 0.72)
+      shape.box(x, top + h * 0.44, z, w * 0.5, h * 0.88, w, leaves, 'leaf', 0.66)
+      shape.box(x, top + h * 1.25, z, w * 0.61, h * 0.8, w * 0.61, tint(leaves, 1.07), 'leaf', 0.76)
     }
     trunkSites.push([x, z])
     if (hypot(x, z) < 20) {
-      canopies.push({ x, z, r: height * 0.26, bottom: base + height * 0.29, top: base + height })
-      obstacle(x, z, trunk, trunk, height * 0.75, base)
-      shadow(scene, x, base, z, trunk * 4, trunk * 4)
+      const canopy = { x, z, r: height * 0.26, bottom: base + height * 0.29, top: base + height }
+      canopies.push(canopy)
+      const collider = obstacle(x, z, trunk, trunk, height * 0.75, base)
+      if (harvestable) {
+        const root = group(scene, x, base, z)
+        const model = shape.mesh(root)
+        model.geometry.translate(-x, -base, -z)
+        shadow(root, 0, 0, 0, trunk * 4, trunk * 4)
+        const tree = { kind: 'tree', root, height, collider, canopy, model }
+        root.userData.subject = tree
+        trees.push(tree)
+      } else shadow(scene, x, base, z, trunk * 4, trunk * 4)
     }
   }
   for (const [x, z, h] of [
@@ -214,7 +236,8 @@ export function makeWorld(scene) {
     pine(x, z, range(4.6, 9.5))
   }
 
-  const terrain = new Batch()
+  const terrain = new Batch(),
+    lid = new Batch()
   const sides = [
     [1, 0],
     [-1, 0],
@@ -255,7 +278,9 @@ export function makeWorld(scene) {
         )
       })
       const stone = z <= -9 && x > 1 && x < 11 && y === 0
-      terrain.face(
+      const cover = abs(X) < 1 && abs(Z - 6) < 1
+      const topBatch = cover ? lid : terrain
+      topBatch.face(
         [X, y - 0.5, Z],
         [1, 1, 1],
         2,
@@ -277,7 +302,7 @@ export function makeWorld(scene) {
           terrain.face([X, j + 0.5, Z], [1, 1, 1], side, tint(0xffffff, k), tex, [shade, shade, 1, 1])
         }
       }
-      if (inside || hypot(x, z) > 19 || stone) continue
+      if (inside || cover || hypot(x, z) > 19 || stone) continue
       if (!dirt && random01() < 0.47 && hypot(X, Z - 6) > 1) {
         const count = floor(range(1, 5))
         for (let j = 0; j < count; j++) {
@@ -407,12 +432,16 @@ export function makeWorld(scene) {
     lamp(x, y + 1.95, z, false)
     obstacle(x, z, 0.26, 0.26, 2, y)
   }
+  pine(-5.68, -2.96, 5.6)
   built.mesh(scene)
   lamps.mesh(scene, lightMat, false)
   const tunnel = buildTunnel(scene, obstacle)
+  scene.userData.passage = makePassage(scene, lid.mesh(scene))
+  const depths = makeDepths(scene, obstacle)
   return function animateSky(camera, t) {
     mountains.visible = camera.position.z > -15.5
     tunnel(camera, t)
+    depths(camera, t)
     sky.position.copy(camera.position)
     cloudMesh.position.x = sin(t * 0.014) * 6
   }

@@ -2,7 +2,7 @@
 
 [Play Ember Hollow on GitHub Pages](https://david-yu.github.io/mining-game/)
 
-A third-person voxel adventure built with Three.js. Mine crystals, forge a diamond sword and survive three waves of rocklings before facing Cinderwing.
+A third-person voxel adventure built with Three.js. Mine crystals, build a cabin and survive three waves of rocklings. Defeat Cinderwing to open a passage to the Underworld.
 
 ## How to play
 
@@ -12,14 +12,20 @@ A third-person voxel adventure built with Three.js. Mine crystals, forge a diamo
 - Cross either bridge to reach the Crystal Vault. Walk up to the chest to restore health and fill your dynamite belt. The **Exit** button guides you back outside.
 - After the third wave, dodge the dragon's fireballs. Throw dynamite while Cinderwing flies and slash when it lands. If you fall during this fight, choose **Retry boss**.
 
-## Building with iron
+## The Underworld
 
-1. Hold **I**, click a silver deposit, or choose **Build → Mine iron**. Each strike gives 5 iron. You can find iron in the valley and underground.
-2. Press **B** or tap **Build** to pause combat and choose a piece. A block costs 1 iron. A tower costs 10 and requires flat ground outdoors.
+After the dragon falls, the ground opens and the miner drops into a basalt hall. You keep your gear and materials, recover full health and start with at least eight sticks of dynamite. Mine the red crystals to refill, or use the diamond deposit near the landing to forge a sword. Collect the five shield orbs before defeating the dragon if you want the shield here.
+
+Defeat all seven guardians to win. Rift wraiths teleport, armored Ember boars take two blasts or one sword strike, and rocklings close in on foot. Choose **Retry Underworld** after a loss to restart this encounter.
+
+## Building with wood and iron
+
+1. Click a pine tree, press **T** or choose **Build → Chop tree** to get 10 wood. Hold **I**, click a silver deposit, or choose **Build → Mine iron** for 5 iron per strike.
+2. Press **B** or tap **Build** to pause combat and choose a piece. Planks cost 1 wood and blocks cost 1 iron. A house costs 10 wood and a tower costs 10 iron. Both shelters need flat ground outdoors.
 3. Click or tap a spot to build there. You can also use **Place** or **Enter** to accept the suggested position. A turquoise preview marks a valid spot. For custom buildings, select the top or side of an existing block to extend it.
-4. Choose **Remove** and select a piece to recover its iron. Choose **Done** to return to combat.
+4. Choose **Remove** and select a piece to recover its materials. Choose **Done** to return to combat.
 
-Click the tower or press **C** nearby to walk through the doorway and climb the ladder. Use the same control to descend. Rocklings cannot enter the tower or hurt you inside. Throw dynamite from the roof and watch for dragon fire. Buildings last across waves and boss retries. Restarting the game clears them.
+Click a house or press **C** nearby to enter or leave. The same controls let you climb and descend a tower. Rocklings cannot enter either shelter or hurt you inside. Throw dynamite from the tower roof and watch for dragon fire. Buildings last across waves and boss retries. Restarting the game clears them and restores the trees.
 
 ## Controls and music
 
@@ -32,8 +38,9 @@ Click the tower or press **C** nearby to walk through the doorway and climb the 
 | Jump                       | J, or Space before forging the sword    |
 | Mine                       | Click ore or hold E nearby              |
 | Mine iron                  | I or click a silver deposit             |
+| Chop a tree                | T or click a pine                       |
 | Build                      | B to open or close, Enter to place      |
-| Climb or descend           | C or click a tower                      |
+| Enter, leave or climb      | C or click a house or tower             |
 | Throw dynamite             | Right-click or press F                  |
 | Find diamond ore and forge | R or the sword button                   |
 | Swing the sword            | Space or R after forging                |

@@ -10,6 +10,8 @@ const sites = [
   [2.24, -21.75],
   [11.84, -26.38],
   [1.6, -37.33],
+  [-5.26, -61.5],
+  [5.09, -64.1],
 ]
 export function ironVeins(scene) {
   return sites.map(([x, z], i) => {

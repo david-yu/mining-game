@@ -2,9 +2,7 @@ import { Batch, group, glow, lightMat, shadow, cos, sin, PI } from './blocks.js'
 import { ground, obstacle } from './world.js'
 
 export const ice = [0x00c1ff, 0x45fff5, 0xf0ffff, 0x51aaff]
-export function diamondVein(scene) {
-  const x = 4.46,
-    z = -22.73
+export function diamondVein(scene, x = 4.46, z = -22.73) {
   const root = group(scene, x, 0, z),
     active = group(root)
   obstacle(x, z, 1.85, 1.21, 1.12)

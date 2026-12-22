@@ -1,3 +1,4 @@
+import { lowerLimit } from './underworld.js'
 import { caveRoof } from './tunnel.js'
 import { vec, cos, sin, max, min, hypot, abs, floor, clamp } from './blocks.js'
 import { ground, solids, canopies } from './world.js'
@@ -16,7 +17,7 @@ export function floorAt(x, z, r = 0, enemy = false, y = 0) {
 export function walk(pos, dx, dz, step, r = 0.29, enemy = false) {
   const x = clamp(pos.x + dx, -15.55, 15.55)
   if (floorAt(x, pos.z, r, enemy, pos.y) <= pos.y + step) pos.x = x
-  const z = clamp(pos.z + dz, -44.55, 15.55)
+  const z = clamp(pos.z + dz, lowerLimit + 0.3, 15.55)
   if (floorAt(pos.x, z, r, enemy, pos.y) <= pos.y + step) pos.z = z
 }
 export function clearSight(a, b) {
@@ -31,7 +32,7 @@ export function clearSight(a, b) {
 // The rocklings share a shortest-path field and hop over low obstacles.
 const size = 32,
   center = 16,
-  depth = 45
+  depth = -lowerLimit
 const idx = (x, z) => (floor(z) + depth) * size + floor(x) + center
 const gridX = (i) => (i % size) - center + 0.5
 const gridZ = (i) => floor(i / size) - depth + 0.5
@@ -93,7 +94,7 @@ export function chaseCamera(camera) {
   return (pos, yaw, pitch, shake, dt, reset = false) => {
     const narrow = clamp(camera.aspect / 1.54, 0.44, 1)
     const radius = 5.42 + 0.84 * (1 - narrow)
-    const side = 1.52 * narrow * (1 - 0.51 * clamp((-pos.z - 9) / 4, 0, 1))
+    const side = 1.52 * narrow * (pos.z < -46 ? 1 : 1 - 0.51 * clamp((-pos.z - 9) / 4, 0, 1))
     offset.set(
       cos(yaw) * side + sin(yaw) * cos(pitch) * radius,
       sin(pitch) * radius,

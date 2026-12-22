@@ -1,5 +1,5 @@
 import './style.css'
-import { portrait, heart, foe, pick, stick, mouse, orb, shield, sword, ingot } from './icons.js'
+import { portrait, heart, foe, pick, stick, mouse, orb, shield, sword, ingot, log } from './icons.js'
 
 export const el = (id) => document.getElementById(id)
 const speaker = `<svg viewBox="0 0 24 20" width="24" height="20" fill="currentColor" aria-hidden="true">
@@ -15,7 +15,7 @@ el('hud').innerHTML = `
     </div>
   </div>
   <button class="panel left" id="orbs" title="Travel to the next diamond orb" aria-label="Find diamond orbs for the shield">${orb}${shield}<span id="orbCount"></span></button>
-  <button class="panel" id="build" title="Build with iron (B)"><span>${ingot}<b id="ironCount">0</b></span>Build <kbd>B</kbd></button>
+  <button class="panel" id="build" title="Build with wood or iron (B)"><span>${ingot}<b id="ironCount">0</b></span><span>${log}<b id="woodCount">0</b></span>Build <kbd>B</kbd></button>
   <button class="panel" id="climb" hidden><span id="climbText">Climb</span><kbd>C</kbd></button>
   <div id="buildBar" hidden>
     <div id="instructions"></div>
@@ -23,6 +23,9 @@ el('hud').innerHTML = `
       <button class="panel" id="iron">Mine iron <kbd>I</kbd></button>
       <button class="panel" data-piece="block">Block <span>${ingot}1</span></button>
       <button class="panel" data-piece="tower">Tower <span>${ingot}10</span></button>
+      <button class="panel" id="chop">Chop tree <kbd>T</kbd></button>
+      <button class="panel" data-piece="plank">Plank <span>${log}1</span></button>
+      <button class="panel" data-piece="house">House <span>${log}10</span></button>
       <button class="panel" data-piece="remove">Remove</button>
       <button class="panel" id="place">Place</button>
       <button class="panel" id="done">Done</button>
@@ -70,6 +73,7 @@ el('hud').innerHTML = `
 export function meters(state) {
   const { health, energy, ammo, wave, kills, total } = state
   el('ironCount').textContent = state.iron
+  el('woodCount').textContent = state.wood
   el('orbCount').textContent = state.shield
     ? state.cooldown
       ? Math.ceil(state.cooldown) + 's'
@@ -100,7 +104,8 @@ export function meters(state) {
   el('stamina').firstChild.style.transform = 'scaleX(' + energy + ')'
   el('count').textContent = ammo
   el('throw').classList.toggle('empty', !ammo)
-  el('wave').textContent = 'Wave ' + wave
+  el('wave').textContent = state.underworld ? 'Underworld' : 'Wave ' + wave
+  el('hud').classList.toggle('depths', state.underworld)
   el('score').textContent = kills + '/' + total
 }
 
@@ -164,7 +169,7 @@ export function directions(game) {
     dist = Infinity
   for (const o of game.ores) {
     const d = o.root.position.distanceTo(pos)
-    if (!o.diamond && o.charges && d < dist) {
+    if (o.root.position.z < -46 === game.state.underworld && !o.diamond && o.charges && d < dist) {
       target = o.root.position
       dist = d
     }

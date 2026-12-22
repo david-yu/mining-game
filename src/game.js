@@ -1,3 +1,4 @@
+import { depthSpawns, depthEnemies, deployDepths, blink } from './underworld.js'
 import { Builder } from './build.js'
 import { ironVeins } from './iron.js'
 import { navigation } from './navigation.js'
@@ -5,7 +6,8 @@ import { diamondVein, makeOrbs, ice } from './diamonds.js'
 import { createDragon, dragonHP } from './dragon.js'
 import { caveSpawns, treasure } from './tunnel.js'
 import { vec, clamp, hypot, cos, sin, min, max, abs, PI } from './blocks.js'
-import { ground, solids } from './world.js'
+import { logsPerTree } from './wood.js'
+import { ground, solids, canopies } from './world.js'
 import { rockling, miner, makeVeins, dynamite } from './actors.js'
 import { chaseCamera, clearSight, flatDistance, floorAt, routes, walk } from './motion.js'
 import { effects } from './effects.js'
@@ -43,9 +45,14 @@ export class Game {
     this.pos = this.hero.root.position
     this.ores = makeVeins(scene)
     this.iron = ironVeins(scene)
+    this.trees = scene.userData.trees
     this.foes = Array.from({ length: 9 }, (_, i) => rockling(scene, i))
-    this.diamond = diamondVein(scene)
-    this.ores.push(this.diamond)
+    this.valleyFoes = this.foes
+    this.depthFoes = depthEnemies(scene, rockling)
+    this.passage = scene.userData.passage
+    this.valleyDiamond = diamondVein(scene)
+    this.deepDiamond = diamondVein(scene, -4.63, -56.98)
+    this.ores.push(this.valleyDiamond, this.deepDiamond)
     this.orbs = makeOrbs(scene)
     this.chest = treasure(scene)
     this.dragon = createDragon(scene)
@@ -63,6 +70,12 @@ export class Game {
     this.reset()
   }
   reset() {
+    this.descent = 0
+    this.passage.show(false)
+    el('hud').classList.remove('descending')
+    for (const e of this.depthFoes) e.alive = e.root.visible = false
+    this.foes = this.valleyFoes
+    this.diamond = this.valleyDiamond
     this.state = {
       health: 5,
       energy: 1,
@@ -72,16 +85,24 @@ export class Game {
       total: 5,
       ore: 0,
       iron: 0,
+      wood: 0,
       sword: false,
       diamond: false,
       orbs: 0,
       shield: false,
       cooldown: 0,
       boss: false,
+      underworld: false,
       dragonHP: 0,
       treasure: false,
     }
     this.path.cancel()
+    for (const tree of this.trees)
+      if (!tree.root.visible) {
+        tree.root.visible = true
+        solids.push(tree.collider)
+        canopies.push(tree.canopy)
+      }
     this.build.clear()
     this.dragon.hide()
     this.swingTime = 0
@@ -208,16 +229,16 @@ export class Game {
   }
   // Selecting the forge before finding a diamond guides the player to the vein.
   travel(item) {
-    if (!this.canPlay || !item || this.build.climbing) return
-    if (item.kind === 'tower') {
-      this.build.climb(item)
+    if (!this.canPlay || this.descent || !item || this.build.climbing) return
+    if (item.kind === 'tower' || item.kind === 'house') {
+      this.build.enter(item)
       return
     }
     this.start()
     const d = item.root ? flatDistance(this.pos, item.root.position) : Infinity
     if (
-      item.kind === 'ore' &&
-      d < (item.diamond ? 3.4 : 6.25) &&
+      (item.kind === 'ore' || item.kind === 'tree') &&
+      d < (item.kind === 'tree' ? 2.65 : item.diamond ? 3.4 : 6.25) &&
       clearSight(this.pos, item.root.position)
     ) {
       this.path.cancel()
@@ -231,11 +252,23 @@ export class Game {
     this.travel(item)
     return item
   }
+  chopTree() {
+    if (!this.canPlay || this.build.climbing || this.descent) return
+    this.build.close()
+    if (this.pos.z < -10)
+      return notify(this.state.underworld ? 'No trees grow down here' : 'Find pine trees in the valley')
+    const tree = this.trees
+      .filter((t) => t.root.visible && t.root.position.z > -10)
+      .sort((a, b) => a.root.position.distanceTo(this.pos) - b.root.position.distanceTo(this.pos))[0]
+    if (!tree) return notify('No more trees in the valley')
+    this.travel(tree)
+    if (this.path.target) notify('Heading to a pine tree')
+  }
   mineIron() {
     if (!this.canPlay || this.build.climbing) return
     this.build.close()
     const nearest = this.iron
-      .filter((item) => item.charges)
+      .filter((item) => item.charges && item.root.position.z < -46 === this.state.underworld)
       .sort(
         (a, b) => flatDistance(this.pos, a.root.position) - flatDistance(this.pos, b.root.position),
       )[0]
@@ -247,6 +280,7 @@ export class Game {
       notify('Diamond shield · blocks every 6s')
       return
     }
+    if (this.state.underworld) return notify('The remaining orbs are in the upper world')
     const nearest = this.orbs
       .filter((o) => o.root.visible)
       .sort(
@@ -258,7 +292,15 @@ export class Game {
     }
   }
   blade(target) {
-    if (!this.canPlay || this.build.climbing || this.swingTime > 0 || this.shot || this.strike) return
+    if (
+      !this.canPlay ||
+      this.descent ||
+      this.build.climbing ||
+      this.swingTime > 0 ||
+      this.shot ||
+      this.strike
+    )
+      return
     const s = this.state
     if (!s.sword) {
       if (!s.diamond) {
@@ -304,16 +346,31 @@ export class Game {
   }
   hitRockling(e, damage) {
     e.hp -= damage
-    this.fx.burst(e.root.position.clone().add(vec(0, 0.64, 0)), mossChips, 28, 3.8, 0.233, 11, 0.7)
+    this.fx.burst(
+      e.root.position.clone().add(vec(0, 0.64, 0)),
+      e.chips || mossChips,
+      28,
+      3.8,
+      0.233,
+      11,
+      0.7,
+    )
     if (e.hp > 0) {
       e.stun = 0.74
       e.windup = 0
-      notify('Giant rockling · ' + e.hp + ' more hit' + (e.hp > 1 ? 's' : ''), 900)
+      notify((e.species || 'Giant rockling') + ' · ' + e.hp + ' more hit' + (e.hp > 1 ? 's' : ''), 900)
       return
     }
     e.alive = e.root.visible = false
     this.state.kills++
     if (this.state.kills === this.state.total) {
+      if (this.state.underworld) {
+        this.breakTime = 1.6
+        notify('Underworld cleared!')
+        sound('win')
+        meters(this.state)
+        return
+      }
       const finalWave = this.state.wave === 3
       this.breakTime = finalWave ? 4 : 3.4
       this.state.health = min(5, this.state.health + 1)
@@ -321,6 +378,85 @@ export class Game {
       sound('wave')
     }
     meters(this.state)
+  }
+  openPassage() {
+    this.path.cancel()
+    if (this.build.climbing) this.build.climbing.tower.hatch.scale.x = 1
+    this.build.climbing = null
+    this.strike = this.shot = null
+    this.bombs.forEach((b) => (b.visible = false))
+    this.fx.clear()
+    this.descent = 0.001
+    this.pos.set(0, 0, 6)
+    this.hero.root.visible = true
+    this.hero.root.rotation.y = 0.31
+    this.passage.show(true)
+    this.fx.burst(this.pos, [0xff911c, 0x613620, 0xd64525, 0xfdce39], 115, 4.21, 0.223, 11, 0.97)
+    el('hud').classList.add('descending')
+    sound('boom')
+    notify('The passage to the Underworld opens!', 2600)
+  }
+  descend(dt) {
+    this.descent += dt
+    const t = clamp((this.descent - 0.84) / 1.62, 0, 1)
+    this.pos.y = 0.22 * sin(this.descent * 3.5) - 8 * t * t
+    this.hero.update(this.time, 0, 1, 0, 0, 0, this.state)
+    this.fx.tick(dt)
+    this.camera.position.set(1.36 * (1 - t), 7.9 - 11 * t * t, 6 + 3.99 * (1 - t))
+    this.camera.lookAt(0, this.pos.y + 0.45, 6)
+    this.camera.updateMatrixWorld()
+    if (t >= 1) this.startUnderworld()
+  }
+  startUnderworld() {
+    this.mode = 'playing'
+    this.descent = 0
+    el('hud').classList.remove('descending', 'paused')
+    el('overlay').hidden = true
+    this.passage.show(false)
+    this.dragon.hide()
+    for (const e of this.valleyFoes) e.alive = e.root.visible = false
+    this.foes = this.depthFoes
+    this.diamond = this.deepDiamond
+    Object.assign(this.state, {
+      underworld: true,
+      boss: false,
+      dragonHP: 0,
+      total: this.foes.length,
+      kills: 0,
+      health: 5,
+      energy: 1,
+      ammo: max(8, this.state.ammo),
+      cooldown: 0,
+    })
+    this.strike = this.shot = null
+    this.build.climbing = null
+    this.bombs.forEach((b) => (b.visible = false))
+    this.fx.clear()
+    this.path.cancel()
+    this.pos.set(0, 0, -57)
+    this.knock.set(0, 0, 0)
+    this.vert =
+      this.hurt =
+      this.shake =
+      this.breakTime =
+      this.swingTime =
+      this.mineTime =
+      this.throwTime =
+      this.actionLock =
+      this.navTimer =
+      this.yaw =
+      this.stride =
+        0
+    this.pitch = 0.09
+    this.jumping = false
+    this.hero.root.rotation.y = 0
+    this.zone = ''
+    el('return').hidden = true
+    this.focus(this.pos, this.yaw, this.pitch, 0, 0, true)
+    deployDepths(this)
+    meters(this.state)
+    notify('Underworld · Defeat the seven guardians', 2400)
+    sound('wave')
   }
   startBoss() {
     this.mode = 'playing'
@@ -406,8 +542,9 @@ export class Game {
       s.cooldown = max(0, s.cooldown - dt)
       if (previous !== Math.ceil(s.cooldown)) meters(s)
     }
-    const zone =
-      this.pos.z < -35
+    const zone = s.underworld
+      ? ''
+      : this.pos.z < -35
         ? 'Crystal Vault'
         : this.pos.z < -27
           ? 'Twin Bridges'
@@ -425,7 +562,25 @@ export class Game {
     }
   }
   mine(item) {
-    if (!this.canPlay || this.build.climbing || this.mineTime > 0 || this.shot) return
+    if (!this.canPlay || this.descent || this.build.climbing || this.mineTime > 0 || this.shot) return
+    const tree =
+      item?.kind === 'tree'
+        ? item
+        : !item && this.trees.find((t) => t.root.visible && t.root.position.distanceTo(this.pos) < 2.47)
+    if (tree) {
+      if (
+        !tree.root.visible ||
+        flatDistance(tree.root.position, this.pos) > 3.2 ||
+        abs(tree.root.position.y - this.pos.y) > 2.6
+      )
+        return
+      this.start()
+      this.strike = tree
+      this.mineTime = 0.55
+      this.face(tree.root.position)
+      flash('mine')
+      return
+    }
     const selected =
       item?.kind === 'ore'
         ? item
@@ -453,6 +608,29 @@ export class Game {
   collect() {
     const o = this.strike
     this.strike = null
+    if (o.kind === 'tree') {
+      o.root.visible = false
+      solids.splice(solids.indexOf(o.collider), 1)
+      canopies.splice(canopies.indexOf(o.canopy), 1)
+      this.build.updateCollision()
+      this.state.wood += logsPerTree
+      const p = o.root.position
+      this.fx.burst(p.clone().add(vec(0, 0.8, 0)), [0x763f20, 0xe7ae65, 0x9f592b], 39, 3.7, 0.22)
+      this.fx.burst(
+        p.clone().add(vec(0, o.height * 0.4, 0)),
+        [0x266d32, 0x61ac3a, 0x94c54a],
+        52,
+        3,
+        0.32,
+        9,
+        1,
+      )
+      sound('chop')
+      meters(this.state)
+      flash('build')
+      notify('+' + logsPerTree + ' wood · Build a house!', 2200)
+      return
+    }
     if (o.diamond) {
       o.charges = 0
       o.active.visible = false
@@ -497,7 +675,14 @@ export class Game {
     notify('+1 dynamite', 875)
   }
   throw(pointer) {
-    if (!this.canPlay || this.build.climbing || this.throwTime > 0 || this.strike || this.breakTime > 0)
+    if (
+      !this.canPlay ||
+      this.descent ||
+      this.build.climbing ||
+      this.throwTime > 0 ||
+      this.strike ||
+      this.breakTime > 0
+    )
       return
     this.start()
     if (!this.state.ammo) {
@@ -554,7 +739,7 @@ export class Game {
       hits++
       this.hitRockling(e, 1)
     }
-    if (hits > 1 && !this.breakTime) notify(hits + ' rocklings in one blast!', 950)
+    if (hits > 1 && !this.breakTime) notify(hits + ' enemies in one blast!', 950)
     if (this.state.boss && this.dragon.root.position.distanceTo(center) < 3.9) this.hitDragon(2)
   }
   projectiles(dt) {
@@ -640,7 +825,8 @@ export class Game {
     }
   }
   damage(enemy) {
-    if (this.hurt > 0 || (enemy !== this.dragon && this.build.protected(this.pos))) return
+    if (this.descent || this.hurt > 0 || (enemy !== this.dragon && this.build.protected(this.pos)))
+      return
     if (this.state.shield && !this.state.cooldown) {
       this.hurt = 1.1
       this.state.cooldown = 6
@@ -670,8 +856,12 @@ export class Game {
     for (const e of this.foes) {
       if (!e.alive) continue
       const pos = e.root.position
+      if (e.species === 'Rift wraith' && e.delay <= 0 && !e.stun && !e.windup) {
+        e.blink -= dt
+        if (e.blink <= 0 && flatDistance(pos, this.pos) > 3.1) blink(this, e, floorAt)
+      }
       const distance = flatDistance(pos, this.pos)
-      const reach = e.giant ? 1.99 : 1.43
+      const reach = e.giant || e.species === 'Ember boar' ? 1.99 : 1.43
       const height = abs(pos.y - this.pos.y)
       let walkCycle = 0
       e.delay -= dt
@@ -712,9 +902,11 @@ export class Game {
           pos.y += (floor - pos.y) * min(1, dt * 14)
           if (hypot(pos.x - lastX, pos.z - lastZ) < step * 0.18) e.noMotion += dt
           else e.noMotion = 0
-          if (e.noMotion > 1.85 && !this.build.towerAt(this.pos)) {
+          if (e.noMotion > 1.85 && !this.build.shelterAt(this.pos)) {
             // Rejoin from an open tile if a prop or another rockling blocks the path.
-            const next = (this.pos.z < -14 ? caveSpawns : spawns).find(
+            const next = (
+              this.state.underworld ? depthSpawns : this.pos.z < -14 ? caveSpawns : spawns
+            ).find(
               ([x, z]) =>
                 this.build.spawnOpen(x, z) &&
                 hypot(x - this.pos.x, z - this.pos.z) > 6 &&
@@ -742,6 +934,7 @@ export class Game {
       return
     }
     this.time += dt
+    if (this.descent) return this.descend(dt)
     this.shake = max(0, this.shake - 1.02 * dt)
     this.hurt = max(0, this.hurt - dt)
     this.move(dt)
@@ -753,7 +946,8 @@ export class Game {
       if (this.breakTime > 0) {
         this.breakTime -= dt
         if (this.breakTime <= 0) {
-          if (this.state.boss) return this.end('win')
+          if (this.state.underworld) return this.end('win')
+          if (this.state.boss) return this.openPassage()
           if (this.state.wave === 3) return this.startBoss()
           this.breakTime = 0
           this.state.wave++

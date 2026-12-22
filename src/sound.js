@@ -145,6 +145,11 @@ export function sound(name) {
       noise(1.8, 1.9, 373)
       tone(131, 36, 1.92, 0.56, 'sawtooth')
       break
+    case 'chop':
+      noise(0.24, 0.86, 1370)
+      tone(269, 72, 0.235, 0.88)
+      tone(117, 48, 0.36, 0.72, 'triangle', 0.082)
+      break
     case 'pick':
       noise(0.17, 1.4, 1710)
       tone(340, 98, 0.2, 0.46)

@@ -1,16 +1,18 @@
 import * as T from 'three'
 import { vec, clamp, sin, abs, hypot, min, max } from './blocks.js'
 import { floorAt, flatDistance } from './motion.js'
+import { lowerLimit } from './underworld.js'
 import { ground } from './world.js'
 
 // A half-block grid leaves enough room for the miner between cave posts.
 const n = 63,
-  count = n * 121
+  first = lowerLimit * 2 + 1,
+  count = n * (32 - first)
 const col = (i) => i % n
 const cell = (x, z) =>
-  Math.round(clamp(z * 2, -89, 31) + 89) * n + Math.round(clamp(x * 2, -31, 31)) + 31
+  Math.round(clamp(z * 2, first, 31) - first) * n + Math.round(clamp(x * 2, -31, 31)) + 31
 const xAt = (i) => (col(i) - 31) * 0.5
-const zAt = (i) => (Math.floor(i / n) - 89) * 0.5
+const zAt = (i) => (Math.floor(i / n) + first) * 0.5
 const offsets = [1, -1, n, -n, n + 1, n - 1, -n + 1, -n - 1]
 
 function pathFinder() {
@@ -118,7 +120,8 @@ export function navigation(scene) {
       if (node === hero) continue
       if (orbDistance < hit.distance) return orb
       if (building) return { subject, point: hit.point, normal: hit.face.normal }
-      if (subject?.kind === 'block') return { kind: 'floor', point: hit.point }
+      if (subject?.kind === 'block' || subject?.kind === 'plank')
+        return { kind: 'floor', point: hit.point }
       if (subject) return subject
       const p = hit.point.clone()
       // Aim for the floor on the near side of a wall, trunk or crate.
@@ -159,28 +162,30 @@ export function navigation(scene) {
     }
     const distance = flatDistance(p, goal)
     const finish =
-      item.kind === 'ore'
-        ? item.diamond
-          ? 2.65
-          : 2.15
-        : item.kind === 'chest'
-          ? 1.82
-          : item.kind === 'orb'
-            ? 1.05
-            : item.kind === 'enemy'
-              ? game.state.sword
-                ? 2.6
-                : 3.85
-              : item.kind === 'dragon'
-                ? 4.8
-                : 0.26
+      item.kind === 'tree'
+        ? 1.76
+        : item.kind === 'ore'
+          ? item.diamond
+            ? 2.65
+            : 2.15
+          : item.kind === 'chest'
+            ? 1.82
+            : item.kind === 'orb'
+              ? 1.05
+              : item.kind === 'enemy'
+                ? game.state.sword
+                  ? 2.6
+                  : 3.85
+                : item.kind === 'dragon'
+                  ? 4.8
+                  : 0.26
     refresh -= dt
     if (item.root && refresh <= 0 && flatDistance(goal, lastPoint) > 0.72) go(p, item)
     while (path.length && flatDistance(p, path[0]) < 0.145) path.shift()
     if (!path.length || (distance <= finish && abs(goal.y - p.y) < 2.2)) {
       cancel()
       if (item.kind === 'tower' && distance <= 0.84) game.build.climb(item)
-      if (item.kind === 'ore' && distance < 3.45) game.mine(item)
+      if ((item.kind === 'ore' || item.kind === 'tree') && distance < 3.45) game.mine(item)
       if ((item.kind === 'enemy' || item.kind === 'dragon') && game.state.sword) game.blade(item)
       return null
     }

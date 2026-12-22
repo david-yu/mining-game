@@ -1064,3 +1064,72 @@ p {
     top: 261px;
   }
 }
+#build .log,
+.palette .log {
+  width: 29px;
+}
+@media (max-width: 1420px) {
+  .palette button {
+    padding: 13px 9px 15px;
+    font-size: 18px;
+    gap: 7px;
+  }
+}
+@media (max-width: 1160px) {
+  .palette {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 535px;
+    margin: auto;
+  }
+  .palette button {
+    padding: 9px 10px 11px;
+    font-size: 18px;
+    gap: 6px;
+  }
+  #buildBar:has([data-piece='remove'].chosen) #done {
+    grid-column: 3;
+  }
+}
+@media (max-width: 760px), (max-height: 550px) {
+  .palette {
+    max-width: 405px;
+  }
+  .palette button {
+    font-size: 16px;
+    gap: 4px;
+    padding: 9px 5px 11px;
+  }
+  .palette .log {
+    width: 21px;
+  }
+  #instructions {
+    margin-bottom: 8px;
+  }
+}
+@media (max-width: 365px) {
+  #build {
+    transform: scale(0.59);
+    left: 84px;
+  }
+  #audioStart {
+    padding: 0 7px;
+  }
+}
+.descending :is(.top, .bottom, #cross, #move, #jump, #build, #orbs, #climb, #return, #indicators) {
+  display: none;
+}
+.depths #wave {
+  color: #ff9960;
+  font-size: 21px;
+}
+.depths .progress .foe,
+.depths .progress .divider {
+  display: none;
+}
+.depths .progress {
+  gap: 17px;
+}
+.depths #score {
+  font-size: 20px;
+}

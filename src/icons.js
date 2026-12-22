@@ -304,3 +304,22 @@ export const ingot = art(
   ],
   { '#': '#0e1829', w: '#fff7e5', s: '#c5d2e1', b: '#8c98b5', p: '#53617e' },
 )
+export const log = art(
+  'log',
+  [
+    '........#########.',
+    '......##bwywwywbb#',
+    '....##bywwyywwbbd#',
+    '..##byywwywwbbddd#',
+    '.##########bbddbb#',
+    '#wyyyyyyywbddbbbb#',
+    '#ybdddddywbdbbbdd#',
+    '#ybyyybdywbbddddd#',
+    '#ybybybdywbdddbb#.',
+    '#ybyyybdywdbbb##..',
+    '#ybdddddywbb##....',
+    '#wyyyyyyyw##......',
+    '.#########........',
+  ],
+  { '#': '#1c1322', b: '#a55323', y: '#e49243', w: '#ffdb88', d: '#693121' },
+)

@@ -30,6 +30,7 @@ export function caveFloor(x, z) {
   return 12
 }
 export function caveRoof(z) {
+  if (z < -46) return 9.9
   return z > -20 ? 4.05 : z > -35 ? 5.65 : 7.5
 }
 
